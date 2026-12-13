@@ -2,13 +2,24 @@
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from concurrent.futures import ThreadPoolExecutor
-import hashlib, json, re, sys
+import argparse
+import hashlib, json, re
 import requests
 from bs4 import BeautifulSoup
 
 manifest = Path("assets.json")
 files = {}
-sites = {"ceng":"Bilgisayar Mühendisliği","mf":"Mühendislik Fakültesi","uib":"Uluslararası İlişkiler Birimi"}
+sites = {
+    "ceng": "Bilgisayar Mühendisliği",
+    "mf": "Mühendislik Fakültesi",
+    "uib": "Uluslararası İlişkiler Birimi",
+    "oidb": "Öğrenci İşleri Daire Başkanlığı",
+    "ydyo": "Yabancı Diller Yüksekokulu",
+}
+parser = argparse.ArgumentParser()
+parser.add_argument("--refresh", nargs="*", choices=sites, metavar="BIRIM")
+args = parser.parse_args()
+refresh_sites = set(sites if args.refresh == [] else args.refresh or ())
 
 def get(url):
     r = requests.get(url, timeout=25)
@@ -46,7 +57,7 @@ def snapshot(site):
         url = urljoin(base,path)
         doc = home if path=="/" else BeautifulSoup(get(url).decode("utf-8-sig"),"html.parser")
         for tag in doc.select('script, input[type=hidden], iframe'):
-            if tag.name!="script" or "googletag" in tag.get("src","") or "gtag(" in tag.text: tag.decompose()
+            if tag.name!="script" or any(marker in tag.get("src","") + tag.text for marker in ("googletag", "gtag(", "cdn.userway.org/")): tag.decompose()
         for tag in doc.select("a[href],form[action]"):
             key = "href" if tag.name=="a" else "action"
             if tag[key].startswith(("#","javascript:")): continue
@@ -58,22 +69,27 @@ def snapshot(site):
                 if tag.has_attr(key): tag[key]=asset(url,tag[key])
         for tag in doc.select("[style]"): tag["style"]=css(url,tag["style"])
         for tag in doc.select("style"): tag.string=css(url,tag.text)
+        doc.body.append(doc.new_tag("script",src="/demo/access-config.js"))
         widget=doc.new_tag("script",src="/widget.js",attrs={"data-site":sites[site],"data-source":url,"data-demo":"true"})
         doc.body.append(widget)
         doc.body.append(doc.new_tag("script",src="/demo/access.js"))
-        (folder/(name+".html")).write_text(str(doc),encoding="utf8")
+        html = "\n".join(line.rstrip() for line in str(doc).splitlines())
+        (folder/(name+".html")).write_text(html + "\n", encoding="utf8", newline="\n")
 
-if "--refresh" in sys.argv:
-    for site in sites: snapshot(site)
-    manifest.write_text(json.dumps(files,ensure_ascii=False,indent=2),encoding="utf8")
-else:
-    files=json.loads(manifest.read_text(encoding="utf8"))
+if manifest.exists():
+    files = json.loads(manifest.read_text(encoding="utf8"))
+if refresh_sites:
+    files = {key: url for key, url in files.items()
+             if urlsplit(url).hostname.split(".")[0] not in refresh_sites}
+    for site in sites:
+        if site in refresh_sites:
+            snapshot(site)
 
 Path("assets").mkdir(exist_ok=True)
 def download(item):
     name,url=item
     path=Path("assets",name)
-    if path.exists() and "--refresh" not in sys.argv and path.suffix!=".css": return
+    if path.exists() and urlsplit(url).hostname.split(".")[0] not in refresh_sites and path.suffix!=".css": return
     try:
         content=get(url)
         if path.suffix==".css": content=css(url,content.decode("utf-8-sig",errors="replace")).encode()
@@ -86,4 +102,6 @@ with ThreadPoolExecutor(5) as pool:
         batch=[(k,v) for k,v in files.items() if k not in done]
         done.update(k for k,v in batch)
         list(pool.map(download,batch))
+if refresh_sites:
+    manifest.write_text(json.dumps(files,ensure_ascii=False,indent=2) + "\n",encoding="utf8")
 print(len(files),"resources")

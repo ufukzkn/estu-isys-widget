@@ -1,4 +1,4 @@
-// Local layout fixture. No UserWay account or external service.
+// Use the vendor widget when the demo operator supplies a UserWay account.
 (() => {
   const box = document.createElement('div');
   const ui = box.attachShadow({mode:'open'});
@@ -30,4 +30,26 @@
     };
   });
   document.body.append(box);
+  const account = window.estuDemoUserWayAccount;
+  if (account) {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.userway.org/widget.js';
+    script.dataset.account = account;
+    script.dataset.position = '3';
+    script.dataset.size = 'large';
+    script.dataset.color = '#870c0c';
+    script.dataset.type = '1';
+    script.dataset.mobile = 'true';
+    script.async = true;
+    // Wait for the vendor launcher before removing the working local fallback.
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('iframe[name="userway"], .uwy')) {
+        box.remove();
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, {childList:true, subtree:true});
+    setTimeout(() => observer.disconnect(), 12000);
+    document.body.append(script);
+  }
 })();

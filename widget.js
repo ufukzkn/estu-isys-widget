@@ -58,7 +58,8 @@
     const root = host.attachShadow({mode:'open'});
     const demo = config.demo === 'true' || !config.endpoint;
     const site = config.site || location.hostname;
-    const offset = Number(config.bottom) || 88;
+    const configuredOffset = Number(config.bottom ?? 88);
+    const offset = Number.isFinite(configuredOffset) ? Math.max(configuredOffset, 0) : 88;
     root.innerHTML = `
     <style>
     :host{all:initial;font:15px/1.45 system-ui,sans-serif;color:#192439;--accent:#a61938}
@@ -71,7 +72,19 @@
     #open{position:fixed;z-index:2147483600;right:max(20px,env(safe-area-inset-right));bottom:min(calc(${offset}px + env(safe-area-inset-bottom)),70dvh);width:56px;height:56px;display:grid;place-items:center;border-radius:50%;color:white;background:var(--accent);box-shadow:0 5px 19px #35132545;border:2px solid #fff;padding:0}
     dialog{font:inherit;color:inherit;position:fixed;margin:auto 18px 18px auto;border:0;padding:0;border-radius:22px;width:min(410px,calc(100vw - 36px));max-width:none;max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;box-shadow:0 18px 65px #14223940;background:white}
     dialog::backdrop{background:#12244136}
+    @media (prefers-reduced-motion:no-preference){
+      #open{transition:filter 140ms ease,transform 140ms ease}
+      #open:active{transform:scale(.96)}
+      dialog{opacity:0;transform:translateY(8px);transition:opacity 170ms ease,transform 170ms ease,display 170ms allow-discrete,overlay 170ms allow-discrete}
+      dialog[open]{opacity:1;transform:translateY(0)}
+      dialog::backdrop{opacity:0;transition:opacity 170ms ease,display 170ms allow-discrete,overlay 170ms allow-discrete}
+      dialog[open]::backdrop{opacity:1}
+      @starting-style{dialog[open],dialog[open]::backdrop{opacity:0}dialog[open]{transform:translateY(8px)}}
+      form section:not([hidden]),#result:not([hidden]){animation:reveal 140ms ease-out}
+      @keyframes reveal{from{opacity:0;transform:translateY(4px)}}
+    }
     header,footer,.row{display:flex;gap:10px;align-items:center}
+    .row{align-items:flex-start}
     header{justify-content:space-between;padding:19px 22px 15px;border-bottom:1px solid #e6e9ee}
     h2{margin:3px 0 0;font-size:21px;line-height:1.2;letter-spacing:-.5px}
     small{color:var(--accent);font-size:12px;font-weight:700}
@@ -145,26 +158,17 @@
       dialog.scrollTop = 0;
       if (dialog.open) steps[i].querySelector('select').focus();
     }
-    // Move the floating button above a covered link when the page settles.
-    const launcher = $('#open');
-    function place() {
-      launcher.style.bottom = '';
-      const rect = launcher.getBoundingClientRect();
-      const covered = document.elementsFromPoint(rect.left+4, rect.top+9)
-        .find(el => el.closest('a,button') && el !== host);
-      if (covered && covered.getBoundingClientRect().height < 90)
-        launcher.style.bottom = (offset + 60) + 'px';
-    }
-    let timer;
-    function schedule() {
-      clearTimeout(timer);
-      timer = setTimeout(place, 140);
-    }
-    for (const event of ['load','resize','scroll']) window.addEventListener(event,schedule,{passive:true});
-    schedule();
     $('#open').onclick = () => {
       if ($('#next').disabled) return dialog.showModal();
-      const url = new URL(config.source || location.href, location.href);
+      const url = new URL(location.href);
+      if (demo && config.source) {
+        try {
+          const source = new URL(config.source, location.href);
+          if (['https:', 'http:'].includes(source.protocol)) url.href = source.href;
+        } catch {
+          // A broken demo override should leave the form usable.
+        }
+      }
       context = {site, pageUrl:url.origin+url.pathname, pageTitle:document.title};
       $('#source').textContent = 'Kaynak sayfa · '+context.pageTitle;
       $('#source').title = context.pageUrl;
@@ -187,6 +191,9 @@
       }
       for (const [key,value] of Object.entries(context)) data.set(key,value);
       $('#next').disabled = $('#back').disabled = true;
+      form.setAttribute('aria-busy', 'true');
+      $('#next').textContent = 'Gönderiliyor…';
+      $('#error').textContent = '';
       try {
         let id;
         if (demo) {
@@ -210,6 +217,8 @@
         $('#error').textContent = 'Gönderim doğrulanamadı. Bilgileriniz formda duruyor.';
       } finally {
         $('#next').disabled = $('#back').disabled = false;
+        form.removeAttribute('aria-busy');
+        $('#next').textContent = demo ? 'Demoda gönder' : 'Gönder';
       }
     };
   }

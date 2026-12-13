@@ -12,13 +12,24 @@ python snapshot.py
 python serve.py
 ```
 
-[Demo seçiciyi açın](http://127.0.0.1:8190/). İlk kurulumda görsel, stil, font ve betikler kaynak sitelerden assets/ dizinine indirilir. Sonraki açılışlarda yalnızca son komut yeterlidir. Google Fonts ağ üzerinden yüklenir. Kaynak sunucuda bulunmayan eski GoodLayers desenine ait 404 uyarıları görülebilir.
+[Demo seçiciyi açın](http://127.0.0.1:8190/). İlk kurulumda görsel, stil, font ve betikler kaynak sitelerden assets/ dizinine indirilir. Sonraki açılışlarda yalnızca son komut yeterlidir. Google Fonts ağ üzerinden yüklenir.
 
 ## Demo kapsamı
 
-13 Aralık 2026 tarihinde [Bilgisayar Mühendisliği](https://ceng.eskisehir.edu.tr/), [Mühendislik Fakültesi](https://mf.eskisehir.edu.tr/) ve [Uluslararası İlişkiler Birimi](https://uib.eskisehir.edu.tr/) ana sayfaları ve her birinden üç duyuru alındı. Sayfa içeriği ve markalar ilgili hak sahiplerine aittir. demo/ altındaki HTML kopyaları ve assets.json kaynak listesi sürümlenir. Diğer bağlantılar, arama ve ekler canlı sitelere gidebilir. Analitik betikleri ve iframe içerikleri çıkarıldı. `python snapshot.py --refresh` kopyaları güncel içerikle değiştirir.
+13 Aralık 2026 tarihinde [Bilgisayar Mühendisliği](https://ceng.eskisehir.edu.tr/), [Mühendislik Fakültesi](https://mf.eskisehir.edu.tr/) [Uluslararası İlişkiler Birimi](https://uib.eskisehir.edu.tr/), [Öğrenci İşleri Daire Başkanlığı](https://oidb.eskisehir.edu.tr/) ve [Yabancı Diller Yüksekokulu](https://ydyo.eskisehir.edu.tr/) ana sayfaları ve her birinden üç duyuru alındı. Sayfa içeriği ve markalar ilgili hak sahiplerine aittir. demo/ altındaki HTML kopyaları ve assets.json kaynak listesi sürümlenir. Diğer bağlantılar, arama ve ekler canlı sitelere gidebilir. Analitik betikleri ve iframe içerikleri çıkarıldı. `python snapshot.py --refresh` kopyaları güncel içerikle değiştirir. Yalnızca belirli birimleri almak için örneğin `python snapshot.py --refresh oidb ydyo` kullanın.
 
-Ana ESTÜ sitesindeki UserWay hizmeti bu üç birimin kaynak HTML’inde görünmedi. demo/access.js, yerleşimi sınamak için kontrast ve bağlantı vurgulama seçenekleri sunan ayrı bir yerel örnektir. Widget bu betiğe bağlı değildir.
+## Erişilebilirlik
+
+[ESTÜ ana sayfası](https://www.eskisehir.edu.tr/), UserWay Accessibility Widget’ı kendi hesap kimliğiyle CDN’den yüklüyor. İncelenen beş birimin ana sayfa kaynaklarında aynı betik yok. Varsayılan demoda kontrast ve bağlantı vurgulama özellikleri olan yerel düğme görünür.
+
+Aynı ürünü demoda denemek için kendi UserWay hesabınızdan siteniz için verilen kimliği PowerShell’de ayarlayıp sunucuyu o oturumdan başlatın.
+
+```powershell
+$env:ESTU_DEMO_USERWAY_ACCOUNT = "hesabinizdan-aldiginiz-kimlik"
+python serve.py
+```
+
+UserWay’in alt sağ, büyük, bordo ve kişi simgeli görünüm ayarları ESTÜ ana sitesinden doğrulandı. Hesap kimliği depoda saklanmaz. [UserWay betik ayarları](https://help.userway.org/en/articles/15073139-userway-widget-advanced-script-attributes-guide).
 
 ## Tek betikle kurulum
 
@@ -28,7 +39,7 @@ Ana ESTÜ sitesindeki UserWay hizmeti bu üç birimin kaynak HTML’inde görün
 ```
 
 * data-site kaynak birim adıdır. Eksikse alan adı kullanılır. data-bottom alttan uzaklığı piksel cinsinden belirler.
-* Panel açılırken site, pageTitle ve pageUrl alınır. Demo kopyalarında data-source özgün bağlantıyı belirtir. Canlı kullanımda bu niteliği kaldırın. Sorgu dizisi, URL parçası ve GPS bilgisi gönderilmez.
+* Panel açıldığı anda site, pageTitle ve pageUrl alınır ve form gönderilirken diğer alanlarla aynı FormData nesnesine eklenir. Demo kopyalarında data-source özgün adresi sağlar. Canlı kullanımda güncel tarayıcı adresi kullanılır. Adresin yalnızca alan adı ve sayfa yolu alınır. GPS kullanılmaz. Kaynak site ile başvurunun yönlendirileceği Birim alanı birbirinden bağımsızdır.
 * İŞYS’de Bilgi Talebi, İstek, Memnuniyet, Öneri ve Şikayet formları aynı alan adlarını kullanıyor. İlk adımda tür, birim, konu, açıklama ve isteğe bağlı dosya seçilir. İkinci adımda kullanıcı tipi ve iletişim bilgileri alınır. 5 MB dosya ve 4000 karakter sınırı prototip tercihidir. Yönetici girişi ve talep sorgulama kapsam dışıdır.
 * Demo, tarayıcıda isys-demo olayını üretir. event.detail.id örnek numara, event.detail.data FormData nesnesidir. Kalıcı kayıt veya sunucu gönderimi yapılmaz.
 * Gerçek bağlantı için kurumun onayladığı bir API gerekir. data-demo niteliğini kaldırıp data-endpoint tanımladığınızda widget multipart/form-data POST yapar ve JSON biçiminde id bekler. Bu, prototipin önerdiği sözleşmedir. İŞYS ile uyumluluğu doğrulanmadı. Sunucuda doğrulama, dosya denetimi, kişisel veri işleme koşulları ve erişim kuralları belirlenmelidir.
@@ -47,4 +58,4 @@ python -m playwright install chromium
 python check.py
 ```
 
-Kontrol 12 sayfada açma, Escape ile kapatma, yatay taşma ve ana sayfalardaki duyuru bağlantılarını sınar. Ardından mobil genişlikte örnek gönderimin kaynak bilgilerini doğrular. Ekran görüntüleri output/playwright/ altına yazılır.
+UserWay hesap ortam değişkeni boşken kontrol 20 sayfada açma, Escape ile kapatma, klavye odağının geri dönmesi, yatay taşma ve ana sayfalardaki duyuru bağlantılarını sınar. Ardından mobil genişlikte örnek gönderimin kaynak bilgilerini doğrular. Ekran görüntüleri output/playwright/ altına yazılır.
