@@ -16,9 +16,13 @@ with sync_playwright() as p:
     page.on("requestfailed", lambda r: errors.append(f"{r.failure} {r.url}")
             if r.url.startswith("http://127.0.0.1:8190/") and r.failure != "net::ERR_ABORTED" else None)
     page.goto("http://127.0.0.1:8190/")
-    for mode, count in [("chat", 20), ("form", 0)]:
-        page.locator(f'button[data-flow="{mode}"]').click()
-        assert page.locator('section a[href*="widget=chat"]').count() == count
+    cards = page.locator("section")
+    assert cards.count() == 5
+    for card in cards.all():
+        links = card.locator("a").evaluate_all("links => links.map(a => a.href)")
+        assert len(links) == 4
+        assert links[2:] == [url + "?widget=chat" for url in links[:2]]
+        assert links[0].endswith("duyuru-1.html") and links[1].endswith("duyuru-2.html")
     for file in Path("demo").glob("*/*.html"):
         home = file.stem=="index"
         page.set_viewport_size(dict(width=1366 if home else 360,height=768))

@@ -33,7 +33,7 @@ UserWay’in alt sağ, büyük, bordo ve kişi simgeli görünüm ayarları EST�
 
 ## Tek betikle kurulum
 
-Varsayılan görünüm iki adımlı klasik formdur. Demo listesinin üstündeki **Alternatif versiyon** düğmesi beş ana sayfa ve 15 duyuru için sohbet akışını seçer. Yerel demo sayfaları için adresin sonuna `?widget=chat` eklemek de aynı görünümü açar.
+Varsayılan görünüm iki adımlı klasik formdur. Her birimin kartında önce iki klasik form örneği, ardından aynı iki duyurunun alternatif sürümleri yer alır. Yerel demo sayfaları için adresin sonuna `?widget=chat` eklemek de aynı görünümü açar.
 
 ```html
 <script defer src="/widget.js" data-site="Mühendislik Fakültesi"

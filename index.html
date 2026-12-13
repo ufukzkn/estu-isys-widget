@@ -1,33 +1,98 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>İŞYS · Demo sayfaları</title>
-<style>body{background:#f4f5f8;color:#18233b;font:16px/1.5 system-ui;margin:10vh auto;padding:0 5vw;max-width:760px}small{color:#aa1536;font-weight:bold}h1{font-size:clamp(26px,5vw,44px);letter-spacing:-1px;margin:10px 0}p{color:#54617a;margin-bottom:32px}section{background:white;padding:18px 22px;border-radius:16px;margin-bottom:14px;box-shadow:0 3px 14px #19233d09}a{display:inline-block;color:#9c1736;padding:6px 12px 6px 0;text-decoration:none}a:first-child{display:block;color:inherit;font-size:19px;font-weight:650}a:hover{text-decoration:underline}
-nav{display:flex;background:#e6e9ef;border-radius:13px;padding:4px;width:fit-content;margin:0 0 22px}
-button{border:0;background:transparent;font:600 14px system-ui;color:#465269;padding:11px 14px;border-radius:10px;cursor:pointer}
-button[aria-pressed=true]{background:white;color:#98152f;box-shadow:0 2px 6px #18233b18}
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>İŞYS · Demo sayfaları</title>
+<style>
+  body{background:#f4f5f8;color:#18233b;font:16px/1.5 system-ui;margin:5vh auto;padding:0 5vw;max-width:800px}
+  small{color:#aa1536;font-weight:bold}
+  h1{font-size:clamp(26px,5vw,40px);letter-spacing:-1px;margin:8px 0}
+  p{color:#54617a;margin:0 0 24px}
+  section{background:white;padding:16px 22px;border-radius:16px;margin-bottom:14px;box-shadow:0 3px 14px #19233d09}
+  h2{font-size:18px;margin:0 0 12px}
+  .examples{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  strong{font-size:14px;color:#54617a;flex-basis:100%}
+  a{color:#971535;padding:8px 14px;background:#faf0f2;border-radius:9px;text-decoration:none;font-size:15px;font-weight:600}
+  a:hover,a:focus-visible{background:#971535;color:white}
+  @media(max-width:540px){.examples{grid-template-columns:1fr}section{padding:16px}}
 </style>
-<small>ESTÜ · RESEARCH / YEREL DEMO</small><h1>İŞYS geri bildirim widget’ı</h1><p>Bir sayfa seçip sağdaki bordo düğmeyi açın. Örnek bilgiler kullanın. Bu demo üniversiteye talep göndermez. Kopyalanmayan bağlantılar canlı sitelere gider.</p>
-<nav aria-label="Widget görünümü">
-  <button data-flow="form" aria-pressed="true">Klasik form</button>
-  <button data-flow="chat" aria-pressed="false">Alternatif versiyon*</button>
-</nav>
-<section><a href="/demo/ceng/index.html">Bilgisayar Mühendisliği ↗</a><a href="/demo/ceng/duyuru-1.html">Duyuru 1</a><a href="/demo/ceng/duyuru-2.html">Duyuru 2</a><a href="/demo/ceng/duyuru-3.html">Duyuru 3</a></section>
-<section><a href="/demo/mf/index.html">Mühendislik Fakültesi ↗</a><a href="/demo/mf/duyuru-1.html">Duyuru 1</a><a href="/demo/mf/duyuru-2.html">Duyuru 2</a><a href="/demo/mf/duyuru-3.html">Duyuru 3</a></section>
-<section><a href="/demo/uib/index.html">Uluslararası İlişkiler Birimi ↗</a><a href="/demo/uib/duyuru-1.html">Duyuru 1</a><a href="/demo/uib/duyuru-2.html">Duyuru 2</a><a href="/demo/uib/duyuru-3.html">Duyuru 3</a></section>
-<section><a href="/demo/oidb/index.html">Öğrenci İşleri Daire Başkanlığı ↗</a><a href="/demo/oidb/duyuru-1.html" title="Yabancı Uyruklu Öğrencilerimizin Dikkatine">Duyuru 1</a><a href="/demo/oidb/duyuru-2.html" title="Yabancı Uyruklu Öğrencilerimizin Dikkatine">Duyuru 2</a><a href="/demo/oidb/duyuru-3.html" title="2026-2027 AKADEMİK YILI SPOR BİLİMLERİ FAKÜLTESİ  ÖZEL YETENEK SINAVI (ÖZYES) EK KAYIT DUYURUSU">Duyuru 3</a></section>
-<section><a href="/demo/ydyo/index.html">Yabancı Diller Yüksekokulu ↗</a><a href="/demo/ydyo/duyuru-1.html" title="GÜZ DÖNEMİ ARA SINAVLARI HAKKINDA DUYURU">Duyuru 1</a><a href="/demo/ydyo/duyuru-2.html" title="📢 2026-2027 Güz Dönemi Ders Programları ve Derslik Bilgileri Güncellenmiştir">Duyuru 2</a><a href="/demo/ydyo/duyuru-3.html" title="📢 24.09.2026 ESTÜ YDYO Ek Speaking Sınavı – DGS Speaking Listesi">Duyuru 3</a></section>
-<script>
-  const modes = document.querySelectorAll('[data-flow]');
-  function selectMode(flow) {
-    for (const button of modes) button.setAttribute('aria-pressed', button.dataset.flow === flow);
-    for (const link of document.querySelectorAll('section a')) {
-      link.search = flow === 'chat' ? '?widget=chat' : '';
-    }
-  }
-  for (const button of modes) {
-    button.onclick = () => {
-      selectMode(button.dataset.flow);
-      history.replaceState(null, '', button.dataset.flow === 'chat' ? '?widget=chat' : location.pathname);
-    };
-  }
-  selectMode(new URLSearchParams(location.search).get('widget') === 'chat' ? 'chat' : 'form');
-</script>
+<small>ESTÜ · RESEARCH / YEREL DEMO</small>
+<h1>İŞYS geri bildirim widget’ı</h1>
+<p>Bir duyuru seçip sağdaki bordo düğmeyi açın. Örnek bilgiler kullanın. Demo üniversiteye talep göndermez.</p>
+<section>
+  <h2>Bilgisayar Mühendisliği</h2>
+  <div class="examples">
+    <nav aria-label="Bilgisayar Mühendisliği · Klasik form">
+      <strong>Klasik form</strong>
+      <a href="/demo/ceng/duyuru-1.html">Duyuru 1</a>
+      <a href="/demo/ceng/duyuru-2.html">Duyuru 2</a>
+    </nav>
+    <nav aria-label="Bilgisayar Mühendisliği · Alternatif versiyon*">
+      <strong>Alternatif versiyon*</strong>
+      <a href="/demo/ceng/duyuru-1.html?widget=chat">Duyuru 1</a>
+      <a href="/demo/ceng/duyuru-2.html?widget=chat">Duyuru 2</a>
+    </nav>
+  </div>
+</section>
+<section>
+  <h2>Mühendislik Fakültesi</h2>
+  <div class="examples">
+    <nav aria-label="Mühendislik Fakültesi · Klasik form">
+      <strong>Klasik form</strong>
+      <a href="/demo/mf/duyuru-1.html">Duyuru 1</a>
+      <a href="/demo/mf/duyuru-2.html">Duyuru 2</a>
+    </nav>
+    <nav aria-label="Mühendislik Fakültesi · Alternatif versiyon*">
+      <strong>Alternatif versiyon*</strong>
+      <a href="/demo/mf/duyuru-1.html?widget=chat">Duyuru 1</a>
+      <a href="/demo/mf/duyuru-2.html?widget=chat">Duyuru 2</a>
+    </nav>
+  </div>
+</section>
+<section>
+  <h2>Uluslararası İlişkiler Birimi</h2>
+  <div class="examples">
+    <nav aria-label="Uluslararası İlişkiler Birimi · Klasik form">
+      <strong>Klasik form</strong>
+      <a href="/demo/uib/duyuru-1.html">Duyuru 1</a>
+      <a href="/demo/uib/duyuru-2.html">Duyuru 2</a>
+    </nav>
+    <nav aria-label="Uluslararası İlişkiler Birimi · Alternatif versiyon*">
+      <strong>Alternatif versiyon*</strong>
+      <a href="/demo/uib/duyuru-1.html?widget=chat">Duyuru 1</a>
+      <a href="/demo/uib/duyuru-2.html?widget=chat">Duyuru 2</a>
+    </nav>
+  </div>
+</section>
+<section>
+  <h2>Öğrenci İşleri Daire Başkanlığı</h2>
+  <div class="examples">
+    <nav aria-label="Öğrenci İşleri Daire Başkanlığı · Klasik form">
+      <strong>Klasik form</strong>
+      <a href="/demo/oidb/duyuru-1.html">Duyuru 1</a>
+      <a href="/demo/oidb/duyuru-2.html">Duyuru 2</a>
+    </nav>
+    <nav aria-label="Öğrenci İşleri Daire Başkanlığı · Alternatif versiyon*">
+      <strong>Alternatif versiyon*</strong>
+      <a href="/demo/oidb/duyuru-1.html?widget=chat">Duyuru 1</a>
+      <a href="/demo/oidb/duyuru-2.html?widget=chat">Duyuru 2</a>
+    </nav>
+  </div>
+</section>
+<section>
+  <h2>Yabancı Diller Yüksekokulu</h2>
+  <div class="examples">
+    <nav aria-label="Yabancı Diller Yüksekokulu · Klasik form">
+      <strong>Klasik form</strong>
+      <a href="/demo/ydyo/duyuru-1.html">Duyuru 1</a>
+      <a href="/demo/ydyo/duyuru-2.html">Duyuru 2</a>
+    </nav>
+    <nav aria-label="Yabancı Diller Yüksekokulu · Alternatif versiyon*">
+      <strong>Alternatif versiyon*</strong>
+      <a href="/demo/ydyo/duyuru-1.html?widget=chat">Duyuru 1</a>
+      <a href="/demo/ydyo/duyuru-2.html?widget=chat">Duyuru 2</a>
+    </nav>
+  </div>
+</section>
 </html>
