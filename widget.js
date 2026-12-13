@@ -85,6 +85,32 @@
     const root = host.attachShadow({mode:'open'});
     const demo = config.demo === 'true' || !config.endpoint;
     const site = config.site || location.hostname;
+    const chat = config.flow === 'chat' ||
+      (config.demo === 'true' && new URLSearchParams(location.search).get('widget') === 'chat');
+    const categories = ['Bilgi Talebi', 'İstek', 'Memnuniyet', 'Öneri', 'Şikayet'];
+    const categoryOptions = categories.map(label => `<option>${label}</option>`).join('');
+    const categoryButtons = categories.map(label =>
+      `<label><input type="radio" name="type" value="${label}" required><span>${label}</span></label>`
+    ).join('');
+    const routing = `
+      <label>Birim<span class="required" aria-hidden="true"> *</span><select name="BirimID" required></select></label>
+      <label>Konu<span class="required" aria-hidden="true"> *</span><select name="KonuID" required></select></label>`;
+    const message = `
+      <label>Açıklama<span class="required" aria-hidden="true"> *</span><textarea name="Aciklama" maxlength="4000" placeholder="Ne iletmek istersiniz?" required></textarea></label>
+      <label>Dosya (isteğe bağlı, en fazla 5 MB)<input type="file" name="dosyaurl"></label>`;
+    const firstSteps = chat ? `
+      <section>
+        <fieldset class="replies"><legend class="bubble">Ne iletmek istersiniz?<span class="required" aria-hidden="true"> *</span></legend>
+          ${categoryButtons}
+        </fieldset>
+      </section>
+      <section hidden><p id="routing-prompt" class="bubble">Talep hangi birime ve konuya ilişkin?</p>${routing}</section>
+      <section hidden><p id="message-prompt" class="bubble">Talebinizi kısaca anlatabilir misiniz?</p>${message}</section>` : `
+      <section>
+        <label>Talep türü<span class="required" aria-hidden="true"> *</span><select name="type" required><option value="">Seçin</option>${categoryOptions}</select></label>
+        ${routing}
+        ${message}
+      </section>`;
     const configuredOffset = Number(config.bottom ?? 88);
     const offset = Number.isFinite(configuredOffset) ? Math.max(configuredOffset, 0) : 88;
     root.innerHTML = `
@@ -125,38 +151,50 @@
     input[type=file]{font-size:13px}
     footer{margin-top:16px}
     .primary{flex:1;background:var(--accent);color:white}
-    #error{color:#a61938}
+    #error,.required{color:#a61938}
+    #error:empty,#pending:empty{display:none}
+    [aria-invalid="true"]:not([type=radio]){border-color:#a61938}
+    .hint{display:block;margin-top:4px;font-weight:400;color:#516076}
+    .chat header{background:var(--accent);color:white;border-bottom:0}
+    .chat header small{color:#fce5ea}
+    .chat #close{background:#ffffff26;color:white}
+    .chat #close:focus-visible{outline-color:white}
+    .bubble{width:fit-content;max-width:100%;color:#192439;background:#eaf0f7;padding:10px 13px;border-radius:14px 14px 14px 4px;font-size:14px}
+    .reply{width:fit-content;max-width:100%;margin-left:auto;background:#fae7eb;color:#721029;padding:7px 12px;border-radius:14px 14px 4px 14px}
+    .replies{border:0;padding:0;margin:0;min-inline-size:0}
+    .replies legend{margin-bottom:12px}
+    .replies label{position:relative;display:inline-block;vertical-align:top;max-width:100%;margin:0 6px 8px 0}
+    .replies input{position:absolute;inline-size:1px;block-size:1px;opacity:0;padding:0;margin:0}
+    .replies span{display:block;cursor:pointer;padding:9px 12px;border:1px solid #c9a5ad;border-radius:20px;color:#721029}
+    .replies input:checked + span{background:var(--accent);border-color:var(--accent);color:white}
+    .replies input:focus-visible + span{outline:3px solid #2973c3;outline-offset:2px}
     @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}label{margin-bottom:9px}textarea{min-height:70px}header{padding:12px 16px}p{margin-bottom:10px}footer{margin-top:10px}#open{right:14px;width:50px;height:50px}}
     </style>
     <button id="open" aria-label="Geri bildirim gönder" aria-haspopup="dialog" title="Geri bildirim gönder">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z"/><path d="M8 9h8M8 13h5"/></svg>
     </button>
-    <dialog aria-labelledby="title" lang="tr">
+    <dialog class="${chat ? 'chat' : ''}" aria-labelledby="title" lang="tr">
       <header><div><small id="brand"></small><h2 id="title">Geri bildirim</h2></div><button id="close" aria-label="Kapat">×</button></header>
       <main>
       <p id="source"></p>
       <p id="notice">Yerel demo · Örnek bilgiler kullanın. Üniversiteye gönderilmez.</p>
-      <form>
-        <section>
-          <label>Talep türü<select name="type" required><option value="">Seçin</option><option>Bilgi Talebi</option><option>İstek</option><option>Memnuniyet</option><option>Öneri</option><option>Şikayet</option></select></label>
-          <label>Birim<select name="BirimID" required></select></label>
-          <label>Konu<select name="KonuID" required></select></label>
-          <label>Açıklama<textarea name="Aciklama" maxlength="4000" placeholder="Ne iletmek istersiniz?" required></textarea></label>
-          <label>Dosya (isteğe bağlı, en fazla 5 MB)<input type="file" name="dosyaurl"></label>
-        </section>
+      <form novalidate>
+        <p id="choice" class="reply" hidden></p>
+        ${firstSteps}
         <section hidden>
-          <label>Kullanıcı tipi<select name="KullaniciTipiID" required></select></label>
-          <div class="row"><label>Ad<input name="TalepKisiAdi" autocomplete="given-name" required></label>
-          <label>Soyad<input name="TalepKisiSoyadi" autocomplete="family-name" required></label></div>
-          <label>E-posta<input type="email" name="TalepKisiEposta" autocomplete="email" required></label>
-          <label>Telefon<input type="tel" name="TalepKisiTelefon" autocomplete="tel" placeholder="05221234567" pattern="0[0-9]{10}" required></label>
+          ${chat ? '<p id="contact-prompt" class="bubble">Yanıtı iletebilmemiz için iletişim bilgilerinizi ekleyin.</p>' : ''}
+          <label>Kullanıcı tipi<span class="required" aria-hidden="true"> *</span><select name="KullaniciTipiID" required></select></label>
+          <div class="row"><label>Ad<span class="required" aria-hidden="true"> *</span><input name="TalepKisiAdi" autocomplete="given-name" required></label>
+          <label>Soyad<span class="required" aria-hidden="true"> *</span><input name="TalepKisiSoyadi" autocomplete="family-name" required></label></div>
+          <label>E-posta<span class="required" aria-hidden="true"> *</span><input type="email" name="TalepKisiEposta" autocomplete="email" required></label>
+          <label>Telefon<span class="required" aria-hidden="true"> *</span><input type="tel" name="TalepKisiTelefon" autocomplete="tel" placeholder="05XXXXXXXXX" pattern="0[0-9]{10}" aria-describedby="phone-hint" required><span class="hint" id="phone-hint">0 ile başlayan 11 rakam. Örnek: 05221234567</span></label>
           <p id="summary"></p>
-          <p>Sayfa adresi, tarayıcı, işletim sistemi ve cihaz türü talebe eklenir.</p>
         </section>
         <p id="error" role="alert"></p>
         <footer><button type="button" id="back">Geri</button><button class="primary" id="next">Devam et · 1/2</button></footer>
       </form>
-      <div id="result" hidden role="status"><p id="message"></p><button class="primary" id="done">Tamam</button></div>
+      <p id="pending" role="status"></p>
+      <div id="result" hidden><p id="message" role="status"></p><button class="primary" id="done">Tamam</button></div>
       </main>
     </dialog>`;
     document.body.append(host);
@@ -170,24 +208,66 @@
         select.add(new Option(label,id));
     }
     $('#brand').textContent = 'İŞYS · ' + site;
-    $('#notice').hidden = !demo;
-    let step, context;
+    $('#source').hidden = chat;
+    $('#notice').hidden = chat || !demo;
+    if (chat) {
+      fields.BirimID.setAttribute('aria-describedby', 'routing-prompt');
+      fields.Aciklama.setAttribute('aria-describedby', 'message-prompt');
+      fields.KullaniciTipiID.setAttribute('aria-describedby', 'contact-prompt');
+    }
+    const titles = chat
+      ? ['Talep Asistanı', 'Birim ve konu', 'Talep açıklaması', 'İletişim bilgileri']
+      : ['Geri bildirim', 'İletişim bilgileri'];
+    const sendLabel = demo ? 'Demoda gönder' : 'Gönder';
+    const lastStep = steps.length - 1;
+    let step = 0;
+    let context;
+    let invalidField;
+    const missing = {
+      type: 'Bir talep türü seçin.',
+      BirimID: 'Talebi ileteceğiniz birimi seçin.',
+      KonuID: 'Bir konu seçin.',
+      Aciklama: 'Talebinizi açıklayın.',
+      KullaniciTipiID: 'Kullanıcı tipinizi seçin.',
+      TalepKisiAdi: 'Adınızı yazın.',
+      TalepKisiSoyadi: 'Soyadınızı yazın.',
+      TalepKisiEposta: 'E-posta adresinizi yazın.',
+      TalepKisiTelefon: 'Telefon numaranızı yazın.',
+    };
+    function clearError() {
+      $('#error').textContent = '';
+      invalidField?.removeAttribute('aria-invalid');
+      invalidField?.removeAttribute('aria-errormessage');
+      invalidField = null;
+    }
+    function validationMessage(control) {
+      const {validity, name} = control;
+      if (validity.valueMissing) return missing[name];
+      if (validity.typeMismatch) return 'Geçerli bir e-posta adresi yazın. Örnek: ad@ornek.com';
+      if (validity.patternMismatch) return 'Telefon, 0 ile başlayan 11 rakam olmalı. Boşluk kullanmayın.';
+      if (validity.customError) return control.validationMessage;
+      return 'Bu alanı kontrol edip tekrar deneyin.';
+    }
+    function focusStep() {
+      const section = steps[step];
+      (invalidField || section.querySelector('input:checked') ||
+        section.querySelector('input,select,textarea')).focus();
+    }
     function show(i) {
       step = i;
-      steps.forEach((section,j)=>{
-        section.hidden = j !== i;
-        section.querySelectorAll('input,textarea,select').forEach(el=>el.disabled = section.hidden);
-      });
-      $('#back').hidden = !i;
-      $('#next').textContent = i ? (demo ? 'Demoda gönder' : 'Gönder') : 'Devam et · 1/2';
-      $('#title').textContent = i ? 'İletişim bilgileri · 2/2' : 'Geri bildirim';
-      $('#summary').textContent = fields.type.value + ' · ' + fields.Aciklama.value;
-      $('#error').textContent = '';
+      steps.forEach((section,j) => { section.hidden = j !== i; });
+      $('#back').hidden = i === 0;
+      $('#next').textContent = i === lastStep ? sendLabel : `Devam et · ${i + 1}/${steps.length}`;
+      $('#title').textContent = titles[i];
+      $('#choice').hidden = !chat || i === 0;
+      $('#choice').textContent = fields.type.value;
+      $('#summary').textContent = chat ? fields.Aciklama.value :
+        fields.type.value + ' · ' + fields.Aciklama.value;
+      clearError();
       dialog.scrollTop = 0;
-      if (dialog.open) steps[i].querySelector('select').focus();
+      if (dialog.open) focusStep();
     }
     $('#open').onclick = () => {
-      if ($('#next').disabled) return dialog.showModal();
       const url = new URL(location.href);
       if (demo && config.source) {
         try {
@@ -200,28 +280,46 @@
       context = {site, pageUrl:url.origin+url.pathname, pageTitle:document.title};
       $('#source').textContent = 'Kaynak sayfa · '+context.pageTitle;
       $('#source').title = context.pageUrl;
-      form.hidden = false;
-      $('#result').hidden = true;
-      show(0);
       dialog.showModal();
+      if (!$('#result').hidden) $('#done').focus();
+      else if (!$('#next').disabled) focusStep();
     };
-    $('#back').onclick = () => show(0);
-    $('#close').onclick = $('#done').onclick = () => dialog.close();
+    $('#back').onclick = () => show(step - 1);
+    $('#close').onclick = () => dialog.close();
+    $('#done').onclick = () => {
+      dialog.close();
+      $('#result').hidden = true;
+      form.hidden = false;
+      show(0);
+    };
+    form.oninput = e => {
+      if (invalidField?.name === e.target.name) clearError();
+    };
+    show(0);
     fields.dosyaurl.onchange = e => e.target.setCustomValidity(e.target.files[0]?.size > 5*1024*1024 ? 'En fazla 5 MB seçin.' : '');
     form.onsubmit = async e => {
       e.preventDefault();
-      if (!step) return show(1);
       if ($('#next').disabled) return;
-      const data = new FormData(form);
-      for (const input of steps[0].querySelectorAll('select,textarea,input')) {
-        if (input.type !== 'file') data.set(input.name,input.value);
-        else if (input.files.length) data.set(input.name,input.files[0]);
+      for (const control of steps[step].querySelectorAll('input,select,textarea')) {
+        if (control.validity.valid) continue;
+        clearError();
+        invalidField = control;
+        control.setAttribute('aria-invalid', 'true');
+        control.setAttribute('aria-errormessage', 'error');
+        $('#error').textContent = validationMessage(control);
+        control.focus();
+        return;
       }
+      if (step < lastStep) return show(step + 1);
+      const data = new FormData(form);
+      if (!fields.dosyaurl.files.length) data.delete('dosyaurl');
       for (const [key,value] of Object.entries({...context, ...getClientInfo()})) data.set(key,value);
       $('#next').disabled = $('#back').disabled = true;
       form.setAttribute('aria-busy', 'true');
       $('#next').textContent = 'Gönderiliyor…';
-      $('#error').textContent = '';
+      clearError();
+      steps[step].inert = true;
+      $('#pending').textContent = 'Talebiniz gönderiliyor…';
       try {
         let id;
         if (demo) {
@@ -240,13 +338,15 @@
         form.reset();
         fields.dosyaurl.setCustomValidity('');
         $('#summary').textContent = '';
-        $('#done').focus();
+        if (dialog.open) $('#done').focus();
       } catch {
         $('#error').textContent = 'Gönderim doğrulanamadı. Bilgileriniz formda duruyor.';
       } finally {
         $('#next').disabled = $('#back').disabled = false;
         form.removeAttribute('aria-busy');
-        $('#next').textContent = demo ? 'Demoda gönder' : 'Gönder';
+        steps[step].inert = false;
+        $('#pending').textContent = '';
+        $('#next').textContent = sendLabel;
       }
     };
   }

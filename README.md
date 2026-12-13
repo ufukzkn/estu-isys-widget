@@ -33,15 +33,19 @@ UserWay’in alt sağ, büyük, bordo ve kişi simgeli görünüm ayarları EST�
 
 ## Tek betikle kurulum
 
+Varsayılan görünüm iki adımlı klasik formdur. Ana demo listesindeki **Talep Asistanı** bağlantısı aynı birim sayfasını sohbet akışıyla açar. Yerel demo sayfaları için adresin sonuna `?widget=chat` eklemek de aynı görünümü açar.
+
 ```html
 <script defer src="/widget.js" data-site="Mühendislik Fakültesi"
-        data-bottom="88" data-demo="true"></script>
+        data-bottom="88" data-demo="true" data-flow="chat"></script>
 ```
+
+Sohbet görünümü için `data-flow="chat"` kullanın. Klasik form için bu niteliği kaldırın. Talep Asistanı dört adımda türü, birim ve konuyu, açıklama ve eki, ardından iletişim bilgilerini alır. Seçenekler önceden tanımlıdır. Zorunlu alanlar yıldızla işaretlenir. Geçersiz bir değer varsa odak ilgili alana gider ve Türkçe bir düzeltme mesajı gösterilir. Paneli kapatıp aynı sayfada açmak taslağı, gönderim durumunu ve talep numarasını korur. Başarılı sonuç `Tamam` ile kapatılınca yeni bir form açılabilir.
 
 * data-site kaynak birim adıdır. Eksikse alan adı kullanılır. data-bottom alttan uzaklığı piksel cinsinden belirler.
 * Panel açıldığı anda site, pageTitle ve pageUrl alınır ve form gönderilirken diğer alanlarla aynı FormData nesnesine eklenir. Demo kopyalarında data-source özgün adresi sağlar. Canlı kullanımda güncel tarayıcı adresi kullanılır. Adresin yalnızca alan adı ve sayfa yolu alınır. GPS kullanılmaz. Kaynak site ile başvurunun yönlendirileceği Birim alanı birbirinden bağımsızdır.
 * Gönderim sırasında tarayıcı ailesi (`browser`), işletim sistemi ailesi (`operatingSystem`) ve yaklaşık cihaz türü (`deviceType`) eklenir. Ham user-agent metni ve cihaz modeli forma eklenmez. Eşleşmeyen bilgiler `Bilinmiyor` olarak iletilir.
-* İŞYS’de Bilgi Talebi, İstek, Memnuniyet, Öneri ve Şikayet formları aynı alan adlarını kullanıyor. İlk adımda tür, birim, konu, açıklama ve isteğe bağlı dosya seçilir. İkinci adımda kullanıcı tipi ve iletişim bilgileri alınır. 5 MB dosya ve 4000 karakter sınırı prototip tercihidir. Yönetici girişi ve talep sorgulama kapsam dışıdır.
+* İŞYS’de Bilgi Talebi, İstek, Memnuniyet, Öneri ve Şikayet formları aynı alan adlarını kullanıyor. İki görünüm de aynı alanları ve gönderim kodunu kullanır. 5 MB dosya ve 4000 karakter sınırı prototip tercihidir. Yönetici girişi ve talep sorgulama kapsam dışıdır.
 * Demo, tarayıcıda isys-demo olayını üretir. event.detail.id örnek numara, event.detail.data FormData nesnesidir. Kalıcı kayıt veya sunucu gönderimi yapılmaz.
 * Gerçek bağlantı için kurumun onayladığı bir API gerekir. data-demo niteliğini kaldırıp data-endpoint tanımladığınızda widget multipart/form-data POST yapar ve JSON biçiminde id bekler. Bu, prototipin önerdiği sözleşmedir. İŞYS ile uyumluluğu doğrulanmadı. Sunucuda doğrulama, dosya denetimi, kişisel veri işleme koşulları ve erişim kuralları belirlenmelidir.
 
@@ -59,4 +63,4 @@ python -m playwright install chromium
 python check.py
 ```
 
-UserWay hesap ortam değişkeni boşken kontrol 20 sayfada açma, Escape ile kapatma, klavye odağının geri dönmesi, yatay taşma ve ana sayfalardaki duyuru bağlantılarını sınar. Ardından mobil genişlikte örnek gönderimin kaynak bilgilerini doğrular. Ekran görüntüleri output/playwright/ altına yazılır.
+UserWay hesap ortam değişkeni boşken kontrol 20 sayfada açma, Escape ile kapatma, klavye odağının geri dönmesi, yatay taşma ve ana sayfalardaki duyuru bağlantılarını sınar. Mobil klasik form ve sohbet gönderimlerinde kaynak bilgilerini doğrular. Sohbet kontrolünde zorunlu alanlar, ek boyutu, geri gitme, taslağın korunması ve yerel bir API taklidiyle başarısız gönderimden sonra yeniden deneme de kapsanır. Ekran görüntüleri output/playwright/ altına yazılır.
