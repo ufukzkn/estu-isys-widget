@@ -15,6 +15,10 @@ with sync_playwright() as p:
             if r.status >= 400 and r.url.startswith("http://127.0.0.1:8190/") else None)
     page.on("requestfailed", lambda r: errors.append(f"{r.failure} {r.url}")
             if r.url.startswith("http://127.0.0.1:8190/") and r.failure != "net::ERR_ABORTED" else None)
+    page.goto("http://127.0.0.1:8190/")
+    for mode, count in [("chat", 20), ("form", 0)]:
+        page.locator(f'button[data-flow="{mode}"]').click()
+        assert page.locator('section a[href*="widget=chat"]').count() == count
     for file in Path("demo").glob("*/*.html"):
         home = file.stem=="index"
         page.set_viewport_size(dict(width=1366 if home else 360,height=768))
@@ -80,12 +84,12 @@ with sync_playwright() as p:
         window.attachment = detail.data.get('dosyaurl')?.name;
     })""")
     w.locator("#open").click()
-    expect(w.locator("#title")).to_have_text("Talep Asistanı")
+    expect(w.locator("#title")).to_have_text("Alternatif versiyon*")
     expect(w.locator("#source")).to_be_hidden()
     expect(w.locator("#notice")).to_be_hidden()
-    expect(w.locator("legend .required")).to_be_visible()
+    expect(w.locator("legend .required")).to_have_css("display", "inline")
     click_next()
-    expect(w.locator("#title")).to_have_text("Talep Asistanı")
+    expect(w.locator("#title")).to_have_text("Alternatif versiyon*")
     expect(w.locator("#error")).to_have_text("Bir talep türü seçin.")
     page.screenshot(path=out/"chat-mobile.png")
     w.get_by_text("Öneri", exact=True).click()
@@ -123,14 +127,19 @@ with sync_playwright() as p:
     w.locator("[name=TalepKisiEposta]").fill("demo@example.org")
     w.locator("[name=TalepKisiTelefon]").fill("123")
     click_next()
-    expect(w.locator("#error")).to_contain_text("0 ile başlayan 11 rakam")
+    expect(w.locator("#error")).to_contain_text("0 ile birlikte 11 rakam")
     expect(w.locator("[name=TalepKisiTelefon]")).to_be_focused()
-    w.locator("[name=TalepKisiTelefon]").fill("05000000000")
+    phone = w.locator("[name=TalepKisiTelefon]")
+    phone.fill("+90 (532) 123-45-67")
+    expect(phone).to_have_value("0 532 123 45 67")
+    phone.fill("")
+    phone.press_sequentially("5321234567")
+    expect(phone).to_have_value("0 532 123 45 67")
     click_next()
     expect(w.locator("#message")).to_contain_text("DEMO-")
     assert page.evaluate("""source => testData.pageUrl === source
         && testData.pageTitle === document.title && testData.site === 'Bilgisayar Mühendisliği'
-        && testData.type === 'Öneri' && testData.BirimID && testData.KonuID
+        && testData.TalepKisiTelefon === '05321234567' && testData.type === 'Öneri' && testData.BirimID && testData.KonuID
         && testData.Aciklama === 'Sohbet akışı denemesi'
         && testData.browser === 'Chrome' && attachment === 'ornek.txt'""", source)
     w.locator("#done").click()

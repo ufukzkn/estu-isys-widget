@@ -33,14 +33,14 @@ UserWay’in alt sağ, büyük, bordo ve kişi simgeli görünüm ayarları EST�
 
 ## Tek betikle kurulum
 
-Varsayılan görünüm iki adımlı klasik formdur. Ana demo listesindeki **Talep Asistanı** bağlantısı aynı birim sayfasını sohbet akışıyla açar. Yerel demo sayfaları için adresin sonuna `?widget=chat` eklemek de aynı görünümü açar.
+Varsayılan görünüm iki adımlı klasik formdur. Demo listesinin üstündeki **Alternatif versiyon** düğmesi beş ana sayfa ve 15 duyuru için sohbet akışını seçer. Yerel demo sayfaları için adresin sonuna `?widget=chat` eklemek de aynı görünümü açar.
 
 ```html
 <script defer src="/widget.js" data-site="Mühendislik Fakültesi"
         data-bottom="88" data-demo="true" data-flow="chat"></script>
 ```
 
-Sohbet görünümü için `data-flow="chat"` kullanın. Klasik form için bu niteliği kaldırın. Talep Asistanı dört adımda türü, birim ve konuyu, açıklama ve eki, ardından iletişim bilgilerini alır. Seçenekler önceden tanımlıdır. Zorunlu alanlar yıldızla işaretlenir. Geçersiz bir değer varsa odak ilgili alana gider ve Türkçe bir düzeltme mesajı gösterilir. Paneli kapatıp aynı sayfada açmak taslağı, gönderim durumunu ve talep numarasını korur. Başarılı sonuç `Tamam` ile kapatılınca yeni bir form açılabilir.
+Sohbet görünümü için `data-flow="chat"` kullanın. Klasik form için bu niteliği kaldırın. Alternatif versiyon dört adımda türü, birim ve konuyu, açıklama ve eki, ardından iletişim bilgilerini alır. Seçenekler önceden tanımlıdır. Zorunlu alanlar yıldızla işaretlenir. Geçersiz bir değer varsa odak ilgili alana gider ve Türkçe bir düzeltme mesajı gösterilir. Paneli kapatıp aynı sayfada açmak taslağı, gönderim durumunu ve talep numarasını korur. Başarılı sonuç `Tamam` ile kapatılınca yeni bir form açılabilir.
 
 * data-site kaynak birim adıdır. Eksikse alan adı kullanılır. data-bottom alttan uzaklığı piksel cinsinden belirler.
 * Panel açıldığı anda site, pageTitle ve pageUrl alınır ve form gönderilirken diğer alanlarla aynı FormData nesnesine eklenir. Demo kopyalarında data-source özgün adresi sağlar. Canlı kullanımda güncel tarayıcı adresi kullanılır. Adresin yalnızca alan adı ve sayfa yolu alınır. GPS kullanılmaz. Kaynak site ile başvurunun yönlendirileceği Birim alanı birbirinden bağımsızdır.

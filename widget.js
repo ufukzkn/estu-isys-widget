@@ -87,6 +87,12 @@
     const site = config.site || location.hostname;
     const chat = config.flow === 'chat' ||
       (config.demo === 'true' && new URLSearchParams(location.search).get('widget') === 'chat');
+    if (chat && config.demo === 'true' && config.source) {
+      for (const link of document.querySelectorAll('a[href]')) {
+        if (link.origin === location.origin && link.pathname.startsWith('/demo/') &&
+            link.pathname.endsWith('.html')) link.search = '?widget=chat';
+      }
+    }
     const categories = ['Bilgi Talebi', 'İstek', 'Memnuniyet', 'Öneri', 'Şikayet'];
     const categoryOptions = categories.map(label => `<option>${label}</option>`).join('');
     const categoryButtons = categories.map(label =>
@@ -144,7 +150,6 @@
     #close{font-size:24px;line-height:1;padding:8px 12px;background:#f2f4f7}
     main{padding:16px 22px 21px}
     p{margin:0 0 14px;color:#516076;font-size:13px;overflow-wrap:anywhere}
-    #source{background:#f4f6f9;padding:11px 13px;border-radius:12px}
     label{display:block;font-size:13px;font-weight:600;margin-bottom:12px;min-width:0;flex:1}
     input,select,textarea{font-weight:400;display:block;width:100%;min-width:0;margin-top:5px;padding:10px;border:1px solid #cbd2dc;background:white;border-radius:9px;font-size:16px}
     textarea{resize:vertical;min-height:90px}
@@ -154,7 +159,6 @@
     #error,.required{color:#a61938}
     #error:empty,#pending:empty{display:none}
     [aria-invalid="true"]:not([type=radio]){border-color:#a61938}
-    .hint{display:block;margin-top:4px;font-weight:400;color:#516076}
     .chat header{background:var(--accent);color:white;border-bottom:0}
     .chat header small{color:#fce5ea}
     .chat #close{background:#ffffff26;color:white}
@@ -165,7 +169,7 @@
     .replies legend{margin-bottom:12px}
     .replies label{position:relative;display:inline-block;vertical-align:top;max-width:100%;margin:0 6px 8px 0}
     .replies input{position:absolute;inline-size:1px;block-size:1px;opacity:0;padding:0;margin:0}
-    .replies span{display:block;cursor:pointer;padding:9px 12px;border:1px solid #c9a5ad;border-radius:20px;color:#721029}
+    .replies label > span{display:block;cursor:pointer;padding:9px 12px;border:1px solid #c9a5ad;border-radius:20px;color:#721029}
     .replies input:checked + span{background:var(--accent);border-color:var(--accent);color:white}
     .replies input:focus-visible + span{outline:3px solid #2973c3;outline-offset:2px}
     @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}label{margin-bottom:9px}textarea{min-height:70px}header{padding:12px 16px}p{margin-bottom:10px}footer{margin-top:10px}#open{right:14px;width:50px;height:50px}}
@@ -176,7 +180,6 @@
     <dialog class="${chat ? 'chat' : ''}" aria-labelledby="title" lang="tr">
       <header><div><small id="brand"></small><h2 id="title">Geri bildirim</h2></div><button id="close" aria-label="Kapat">×</button></header>
       <main>
-      <p id="source"></p>
       <p id="notice">Yerel demo · Örnek bilgiler kullanın. Üniversiteye gönderilmez.</p>
       <form novalidate>
         <p id="choice" class="reply" hidden></p>
@@ -187,7 +190,7 @@
           <div class="row"><label>Ad<span class="required" aria-hidden="true"> *</span><input name="TalepKisiAdi" autocomplete="given-name" required></label>
           <label>Soyad<span class="required" aria-hidden="true"> *</span><input name="TalepKisiSoyadi" autocomplete="family-name" required></label></div>
           <label>E-posta<span class="required" aria-hidden="true"> *</span><input type="email" name="TalepKisiEposta" autocomplete="email" required></label>
-          <label>Telefon<span class="required" aria-hidden="true"> *</span><input type="tel" name="TalepKisiTelefon" autocomplete="tel" placeholder="05XXXXXXXXX" pattern="0[0-9]{10}" aria-describedby="phone-hint" required><span class="hint" id="phone-hint">0 ile başlayan 11 rakam. Örnek: 05221234567</span></label>
+          <label>Telefon<span class="required" aria-hidden="true"> *</span><input type="tel" name="TalepKisiTelefon" autocomplete="tel" inputmode="tel" placeholder="0 532 123 45 67" required></label>
           <p id="summary"></p>
         </section>
         <p id="error" role="alert"></p>
@@ -208,7 +211,6 @@
         select.add(new Option(label,id));
     }
     $('#brand').textContent = 'İŞYS · ' + site;
-    $('#source').hidden = chat;
     $('#notice').hidden = chat || !demo;
     if (chat) {
       fields.BirimID.setAttribute('aria-describedby', 'routing-prompt');
@@ -216,7 +218,7 @@
       fields.KullaniciTipiID.setAttribute('aria-describedby', 'contact-prompt');
     }
     const titles = chat
-      ? ['Talep Asistanı', 'Birim ve konu', 'Talep açıklaması', 'İletişim bilgileri']
+      ? ['Alternatif versiyon*', 'Birim ve konu', 'Talep açıklaması', 'İletişim bilgileri']
       : ['Geri bildirim', 'İletişim bilgileri'];
     const sendLabel = demo ? 'Demoda gönder' : 'Gönder';
     const lastStep = steps.length - 1;
@@ -244,7 +246,6 @@
       const {validity, name} = control;
       if (validity.valueMissing) return missing[name];
       if (validity.typeMismatch) return 'Geçerli bir e-posta adresi yazın. Örnek: ad@ornek.com';
-      if (validity.patternMismatch) return 'Telefon, 0 ile başlayan 11 rakam olmalı. Boşluk kullanmayın.';
       if (validity.customError) return control.validationMessage;
       return 'Bu alanı kontrol edip tekrar deneyin.';
     }
@@ -278,8 +279,6 @@
         }
       }
       context = {site, pageUrl:url.origin+url.pathname, pageTitle:document.title};
-      $('#source').textContent = 'Kaynak sayfa · '+context.pageTitle;
-      $('#source').title = context.pageUrl;
       dialog.showModal();
       if (!$('#result').hidden) $('#done').focus();
       else if (!$('#next').disabled) focusStep();
@@ -292,6 +291,39 @@
       form.hidden = false;
       show(0);
     };
+    const phone = fields.TalepKisiTelefon;
+    phone.addEventListener('input', () => {
+      let digits = phone.value.replace(/\D/g, '');
+      let cursor = phone.value.slice(0, phone.selectionStart).replace(/\D/g, '').length;
+      const country = digits.match(/^(0090|90)(?=\d{10}$)/);
+      if (country) {
+        digits = digits.slice(country[0].length);
+        cursor -= country[0].length;
+      }
+      if (digits && !digits.startsWith('0')) {
+        digits = '0' + digits;
+        cursor++;
+      }
+      phone.value = [digits.slice(0,1), digits.slice(1,4), digits.slice(4,7),
+        digits.slice(7,9), digits.slice(9)].filter(Boolean).join(' ');
+      let position = 0;
+      while (cursor > 0 && position < phone.value.length) {
+        if (phone.value[position++] !== ' ') cursor--;
+      }
+      phone.setSelectionRange(position, position);
+      phone.setCustomValidity(digits && digits.length !== 11
+        ? 'Numara 0 ile birlikte 11 rakam olmalı. Örnek: 0 532 123 45 67' : '');
+    });
+    phone.addEventListener('beforeinput', event => {
+      const start = phone.selectionStart;
+      if (start !== phone.selectionEnd) return;
+      if (event.inputType === 'deleteContentBackward' && phone.value[start - 1] === ' ') {
+        phone.setSelectionRange(start - 2, start);
+      }
+      if (event.inputType === 'deleteContentForward' && phone.value[start] === ' ') {
+        phone.setSelectionRange(start, start + 2);
+      }
+    });
     form.oninput = e => {
       if (invalidField?.name === e.target.name) clearError();
     };
@@ -312,6 +344,7 @@
       }
       if (step < lastStep) return show(step + 1);
       const data = new FormData(form);
+      data.set('TalepKisiTelefon', phone.value.replace(/\D/g, ''));
       if (!fields.dosyaurl.files.length) data.delete('dosyaurl');
       for (const [key,value] of Object.entries({...context, ...getClientInfo()})) data.set(key,value);
       $('#next').disabled = $('#back').disabled = true;
