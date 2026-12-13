@@ -10,7 +10,7 @@
     "2": "Fen Fakültesi",
     "17": "Genel Sekreterlik( Hukuk Müşavirliği / Daire Başkanlığı / Döner Sermaye İşletme Müdürülüğü )",
     "3": "Havacılık ve Uzay Bilimleri Fakültesi",
-    "1": "Hiç Bir Fikrim Yok",
+    "1": "Hiçbir fikrim yok",
     "14": "İleri Teknolojilwe Uygulama ve Araştırma Merkezi",
     "19": "Komisyon / Kurullar",
     "7": "Lisansüstü Eğitim Enstitüsü",
@@ -52,6 +52,33 @@
     "7": "Mezun"
   }
 };
+  function getClientInfo() {
+    const {userAgent, maxTouchPoints} = navigator;
+    const iPad = /iPad/.test(userAgent) ||
+      (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+    const operatingSystems = [
+      [/iPhone|iPod/, 'iOS'], [/Android/, 'Android'], [/CrOS/, 'ChromeOS'],
+      [/Windows/, 'Windows'], [/Macintosh/, 'macOS'], [/Linux/, 'Linux'],
+    ];
+    const browsers = [
+      [/Edg(?:A|iOS)?\//, 'Edge'], [/OPR\/|OPiOS\//, 'Opera'],
+      [/SamsungBrowser\//, 'Samsung Internet'], [/Firefox\/|FxiOS\//, 'Firefox'],
+      [/Chrome\/|CriOS\//, 'Chrome'], [/Chromium\//, 'Chromium'],
+      [/Version\/.*Safari\//, 'Safari'],
+    ];
+    const classify = options => options.find(([pattern]) => pattern.test(userAgent))?.[1] ?? 'Bilinmiyor';
+    const operatingSystem = iPad ? 'iPadOS' : classify(operatingSystems);
+    let deviceType = 'Bilinmiyor';
+    if (iPad || /Tablet/.test(userAgent) || (operatingSystem === 'Android' && !/Mobile/.test(userAgent))) {
+      deviceType = 'Tablet';
+    } else if (/Mobile|iPhone|iPod/.test(userAgent)) {
+      deviceType = 'Telefon';
+    } else if (['Windows', 'macOS', 'ChromeOS', 'Linux'].includes(operatingSystem)) {
+      deviceType = 'Bilgisayar';
+    }
+    return {browser: classify(browsers), operatingSystem, deviceType};
+  }
+
   function mount() {
     if (document.querySelector('estu-isys')) return;
     const host = document.createElement('estu-isys');
@@ -124,6 +151,7 @@
           <label>E-posta<input type="email" name="TalepKisiEposta" autocomplete="email" required></label>
           <label>Telefon<input type="tel" name="TalepKisiTelefon" autocomplete="tel" placeholder="05221234567" pattern="0[0-9]{10}" required></label>
           <p id="summary"></p>
+          <p>Sayfa adresi, tarayıcı, işletim sistemi ve cihaz türü talebe eklenir.</p>
         </section>
         <p id="error" role="alert"></p>
         <footer><button type="button" id="back">Geri</button><button class="primary" id="next">Devam et · 1/2</button></footer>
@@ -189,7 +217,7 @@
         if (input.type !== 'file') data.set(input.name,input.value);
         else if (input.files.length) data.set(input.name,input.files[0]);
       }
-      for (const [key,value] of Object.entries(context)) data.set(key,value);
+      for (const [key,value] of Object.entries({...context, ...getClientInfo()})) data.set(key,value);
       $('#next').disabled = $('#back').disabled = true;
       form.setAttribute('aria-busy', 'true');
       $('#next').textContent = 'Gönderiliyor…';

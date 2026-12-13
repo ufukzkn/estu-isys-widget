@@ -52,7 +52,10 @@ with sync_playwright() as p:
     assert "DEMO-" in w.locator("#message").inner_text()
     assert page.evaluate("""expected => testData.pageTitle === document.title
         && testData.pageUrl === expected && testData.Aciklama === 'Demo'
-        && testData.site === 'Öğrenci İşleri Daire Başkanlığı'""", expected)
+        && testData.site === 'Öğrenci İşleri Daire Başkanlığı'
+        && testData.browser === 'Chrome' && testData.deviceType === 'Bilgisayar'
+        && ['Windows', 'macOS', 'Linux'].includes(testData.operatingSystem)
+        && !('userAgent' in testData)""", expected)
     assert not errors, errors
     print("PASS")
     browser.close()
