@@ -1,0 +1,89 @@
+"""Refresh public demo pages, or populate their local asset cache."""
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+from concurrent.futures import ThreadPoolExecutor
+import hashlib, json, re, sys
+import requests
+from bs4 import BeautifulSoup
+
+manifest = Path("assets.json")
+files = {}
+sites = {"ceng":"Bilgisayar Mühendisliği","mf":"Mühendislik Fakültesi","uib":"Uluslararası İlişkiler Birimi"}
+
+def get(url):
+    r = requests.get(url, timeout=25)
+    r.raise_for_status()
+    return r.content
+
+def asset(base, src):
+    if not src or src.startswith(("#","data:")): return src
+    url = urljoin(base,src)
+    u = urlsplit(url)
+    if "demo.goodlayers.com/" in url: return "data:,"
+    if u.hostname not in {s+".eskisehir.edu.tr" for s in sites}: return url
+    ext = Path(u.path).suffix.lower()
+    if ext not in ".css .js .svg .png .gif .webp .jpg .jpeg .woff .woff2 .ttf .eot .ico .otf".split(): return url
+    name = hashlib.sha256(url.encode()).hexdigest()[:16]+ext
+    files[name] = url
+    return "/assets/"+name
+
+def css(base, data):
+    return re.sub(r"""url\(\s*['"]?([^'")]+)['"]?\s*\)""",lambda m:'url("'+asset(base,m[1].strip())+'")',data)
+
+def snapshot(site):
+    base = f"https://{site}.eskisehir.edu.tr/"
+    home = BeautifulSoup(get(base).decode("utf-8-sig"),"html.parser")
+    paths = {"/":"index","/tr":"index","/tr/":"index"}
+    for a in home.select('a[href*="/Duyuru/Detay/"]'):
+        path = urlsplit(a["href"]).path
+        if path not in paths: paths[path] = "duyuru-"+str(len(paths)-2)
+        if len(paths)==6: break
+    folder = Path("demo",site)
+    folder.mkdir(exist_ok=True,parents=True)
+    for path,name in paths.items():
+        if path in ("/tr","/tr/"): continue
+        print(site,name,flush=True)
+        url = urljoin(base,path)
+        doc = home if path=="/" else BeautifulSoup(get(url).decode("utf-8-sig"),"html.parser")
+        for tag in doc.select('script, input[type=hidden], iframe'):
+            if tag.name!="script" or "googletag" in tag.get("src","") or "gtag(" in tag.text: tag.decompose()
+        for tag in doc.select("a[href],form[action]"):
+            key = "href" if tag.name=="a" else "action"
+            if tag[key].startswith(("#","javascript:")): continue
+            dest = urljoin(url,tag[key])
+            u = urlsplit(dest)
+            tag[key] = paths[u.path]+".html" if dest.startswith(base) and u.path in paths else dest
+        for tag in doc.select("img,link,script[src],source"):
+            for key in ("src","href","data-lazyload","data-yedek-src"):
+                if tag.has_attr(key): tag[key]=asset(url,tag[key])
+        for tag in doc.select("[style]"): tag["style"]=css(url,tag["style"])
+        for tag in doc.select("style"): tag.string=css(url,tag.text)
+        widget=doc.new_tag("script",src="/widget.js",attrs={"data-site":sites[site],"data-source":url,"data-demo":"true"})
+        doc.body.append(widget)
+        doc.body.append(doc.new_tag("script",src="/demo/access.js"))
+        (folder/(name+".html")).write_text(str(doc),encoding="utf8")
+
+if "--refresh" in sys.argv:
+    for site in sites: snapshot(site)
+    manifest.write_text(json.dumps(files,ensure_ascii=False,indent=2),encoding="utf8")
+else:
+    files=json.loads(manifest.read_text(encoding="utf8"))
+
+Path("assets").mkdir(exist_ok=True)
+def download(item):
+    name,url=item
+    path=Path("assets",name)
+    if path.exists() and "--refresh" not in sys.argv and path.suffix!=".css": return
+    try:
+        content=get(url)
+        if path.suffix==".css": content=css(url,content.decode("utf-8-sig",errors="replace")).encode()
+        path.write_bytes(content)
+    except requests.RequestException as e: print(name,e,flush=True)
+
+done=set()
+with ThreadPoolExecutor(5) as pool:
+    while set(files)-done:
+        batch=[(k,v) for k,v in files.items() if k not in done]
+        done.update(k for k,v in batch)
+        list(pool.map(download,batch))
+print(len(files),"resources")
