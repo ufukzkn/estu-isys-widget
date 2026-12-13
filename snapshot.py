@@ -69,10 +69,10 @@ def snapshot(site):
                 if tag.has_attr(key): tag[key]=asset(url,tag[key])
         for tag in doc.select("[style]"): tag["style"]=css(url,tag["style"])
         for tag in doc.select("style"): tag.string=css(url,tag.text)
-        doc.body.append(doc.new_tag("script",src="/demo/access-config.js"))
-        widget=doc.new_tag("script",src="/widget.js",attrs={"data-site":sites[site],"data-source":url,"data-demo":"true"})
+        # The canonical link lets the widget report the original page address, not the local copy.
+        doc.head.append(doc.new_tag("link",rel="canonical",href=url))
+        widget=doc.new_tag("script",src="/widget.js",attrs={"data-endpoint":"/api/talep","data-site":sites[site]})
         doc.body.append(widget)
-        doc.body.append(doc.new_tag("script",src="/demo/access.js"))
         html = "\n".join(line.rstrip() for line in str(doc).splitlines())
         (folder/(name+".html")).write_text(html + "\n", encoding="utf8", newline="\n")
 

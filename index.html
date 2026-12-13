@@ -2,7 +2,7 @@
 <html lang="tr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>İŞYS · Demo sayfaları</title>
+<title>İŞYS widget · Örnek sayfalar</title>
 <style>
   body{background:#f4f5f8;color:#18233b;font:16px/1.5 system-ui;margin:5vh auto;padding:0 5vw;max-width:800px}
   small{color:#aa1536;font-weight:bold}
@@ -10,89 +10,32 @@
   p{color:#54617a;margin:0 0 24px}
   section{background:white;padding:16px 22px;border-radius:16px;margin-bottom:14px;box-shadow:0 3px 14px #19233d09}
   h2{font-size:18px;margin:0 0 12px}
-  .examples{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  strong{font-size:14px;color:#54617a;flex-basis:100%}
+  nav{display:flex;gap:8px;flex-wrap:wrap}
   a{color:#971535;padding:8px 14px;background:#faf0f2;border-radius:9px;text-decoration:none;font-size:15px;font-weight:600}
   a:hover,a:focus-visible{background:#971535;color:white}
-  @media(max-width:540px){.examples{grid-template-columns:1fr}section{padding:16px}}
+  @media(max-width:540px){section{padding:16px}}
 </style>
-<small>ESTÜ · RESEARCH / YEREL DEMO</small>
-<h1>İŞYS geri bildirim widget’ı</h1>
-<p>Bir sayfa seçip sağdaki bordo düğmeyi açın. Örnek bilgiler kullanın. Demo üniversiteye talep göndermez.</p>
+<small>ESTÜ · İŞYS</small>
+<h1>İŞYS widget’ı</h1>
+<p>Bir sayfa açıp sağ alttaki bordo düğmeye tıklayın. Talepler bu bilgisayardaki sunucuya gider ve terminalde görünür.</p>
 <section>
   <h2>Bilgisayar Mühendisliği</h2>
-  <div class="examples">
-    <nav aria-label="Bilgisayar Mühendisliği · Klasik form">
-      <strong>Klasik form</strong>
-      <a href="/demo/ceng/index.html">Ana sayfa</a>
-      <a href="/demo/ceng/duyuru-1.html">Duyuru</a>
-    </nav>
-    <nav aria-label="Bilgisayar Mühendisliği · Alternatif versiyon*">
-      <strong>Alternatif versiyon*</strong>
-      <a href="/demo/ceng/index.html?widget=chat">Ana sayfa</a>
-      <a href="/demo/ceng/duyuru-1.html?widget=chat">Duyuru</a>
-    </nav>
-  </div>
+  <nav aria-label="Bilgisayar Mühendisliği"><a href="/demo/ceng/index.html">Ana sayfa</a><a href="/demo/ceng/duyuru-1.html">Duyuru</a></nav>
 </section>
 <section>
   <h2>Mühendislik Fakültesi</h2>
-  <div class="examples">
-    <nav aria-label="Mühendislik Fakültesi · Klasik form">
-      <strong>Klasik form</strong>
-      <a href="/demo/mf/index.html">Ana sayfa</a>
-      <a href="/demo/mf/duyuru-1.html">Duyuru</a>
-    </nav>
-    <nav aria-label="Mühendislik Fakültesi · Alternatif versiyon*">
-      <strong>Alternatif versiyon*</strong>
-      <a href="/demo/mf/index.html?widget=chat">Ana sayfa</a>
-      <a href="/demo/mf/duyuru-1.html?widget=chat">Duyuru</a>
-    </nav>
-  </div>
+  <nav aria-label="Mühendislik Fakültesi"><a href="/demo/mf/index.html">Ana sayfa</a><a href="/demo/mf/duyuru-1.html">Duyuru</a></nav>
 </section>
 <section>
   <h2>Uluslararası İlişkiler Birimi</h2>
-  <div class="examples">
-    <nav aria-label="Uluslararası İlişkiler Birimi · Klasik form">
-      <strong>Klasik form</strong>
-      <a href="/demo/uib/index.html">Ana sayfa</a>
-      <a href="/demo/uib/duyuru-1.html">Duyuru</a>
-    </nav>
-    <nav aria-label="Uluslararası İlişkiler Birimi · Alternatif versiyon*">
-      <strong>Alternatif versiyon*</strong>
-      <a href="/demo/uib/index.html?widget=chat">Ana sayfa</a>
-      <a href="/demo/uib/duyuru-1.html?widget=chat">Duyuru</a>
-    </nav>
-  </div>
+  <nav aria-label="Uluslararası İlişkiler Birimi"><a href="/demo/uib/index.html">Ana sayfa</a><a href="/demo/uib/duyuru-1.html">Duyuru</a></nav>
 </section>
 <section>
   <h2>Öğrenci İşleri Daire Başkanlığı</h2>
-  <div class="examples">
-    <nav aria-label="Öğrenci İşleri Daire Başkanlığı · Klasik form">
-      <strong>Klasik form</strong>
-      <a href="/demo/oidb/index.html">Ana sayfa</a>
-      <a href="/demo/oidb/duyuru-1.html">Duyuru</a>
-    </nav>
-    <nav aria-label="Öğrenci İşleri Daire Başkanlığı · Alternatif versiyon*">
-      <strong>Alternatif versiyon*</strong>
-      <a href="/demo/oidb/index.html?widget=chat">Ana sayfa</a>
-      <a href="/demo/oidb/duyuru-1.html?widget=chat">Duyuru</a>
-    </nav>
-  </div>
+  <nav aria-label="Öğrenci İşleri Daire Başkanlığı"><a href="/demo/oidb/index.html">Ana sayfa</a><a href="/demo/oidb/duyuru-1.html">Duyuru</a></nav>
 </section>
 <section>
   <h2>Yabancı Diller Yüksekokulu</h2>
-  <div class="examples">
-    <nav aria-label="Yabancı Diller Yüksekokulu · Klasik form">
-      <strong>Klasik form</strong>
-      <a href="/demo/ydyo/index.html">Ana sayfa</a>
-      <a href="/demo/ydyo/duyuru-1.html">Duyuru</a>
-    </nav>
-    <nav aria-label="Yabancı Diller Yüksekokulu · Alternatif versiyon*">
-      <strong>Alternatif versiyon*</strong>
-      <a href="/demo/ydyo/index.html?widget=chat">Ana sayfa</a>
-      <a href="/demo/ydyo/duyuru-1.html?widget=chat">Duyuru</a>
-    </nav>
-  </div>
+  <nav aria-label="Yabancı Diller Yüksekokulu"><a href="/demo/ydyo/index.html">Ana sayfa</a><a href="/demo/ydyo/duyuru-1.html">Duyuru</a></nav>
 </section>
 </html>

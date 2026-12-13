@@ -3,8 +3,10 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 import os
 
+BASE = "http://127.0.0.1:8190"
 out = Path("output/playwright")
-out.mkdir(exist_ok=True,parents=True)
+out.mkdir(exist_ok=True, parents=True)
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.getenv("CHROME_PATH"))
     page = browser.new_page()
@@ -12,198 +14,170 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("response", lambda r: errors.append(f"{r.status} {r.url}")
-            if r.status >= 400 and r.url.startswith("http://127.0.0.1:8190/") else None)
+            if r.status >= 400 and r.url.startswith(BASE) else None)
     page.on("requestfailed", lambda r: errors.append(f"{r.failure} {r.url}")
-            if r.url.startswith("http://127.0.0.1:8190/") and r.failure != "net::ERR_ABORTED" else None)
-    page.goto("http://127.0.0.1:8190/")
+            if r.url.startswith(BASE) and r.failure != "net::ERR_ABORTED" else None)
+
+    page.goto(BASE + "/")
     cards = page.locator("section")
     assert cards.count() == 5
     for card in cards.all():
         links = card.locator("a").evaluate_all("links => links.map(a => a.href)")
-        assert len(links) == 4
-        assert links[2:] == [url + "?widget=chat" for url in links[:2]]
+        assert len(links) == 2
         assert links[0].endswith("/index.html") and links[1].endswith("/duyuru-1.html")
+
+    w = page.locator("estu-isys")
     for file in Path("demo").glob("*/*.html"):
-        home = file.stem=="index"
-        page.set_viewport_size(dict(width=1366 if home else 360,height=768))
-        page.goto("http://127.0.0.1:8190/"+file.as_posix(),wait_until="domcontentloaded")
-        page.locator("estu-isys #open").wait_for()
+        home = file.stem == "index"
+        page.set_viewport_size(dict(width=1366 if home else 360, height=768))
+        page.goto(f"{BASE}/{file.as_posix()}", wait_until="domcontentloaded")
+        w.locator("#open").wait_for()
+        assert not page.locator('script[src*="access"]').count()
         if home:
             page.wait_for_timeout(950)
-            page.screenshot(path=out/(file.parent.name+".png"),timeout=10000)
+            page.screenshot(path=out/(file.parent.name + ".png"), timeout=10000)
             assert page.locator('a[href="duyuru-1.html"]').count()
-        page.locator("estu-isys #open").click()
-        dialog = page.locator("estu-isys dialog")
-        assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth")
+        w.locator("#open").click()
+        dialog = w.locator("dialog")
+        assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
         page.keyboard.press("Escape")
         expect(dialog).to_be_hidden()
-        expect(page.locator("estu-isys #open")).to_be_focused()
-        print(file,flush=True)
-    page.set_viewport_size(dict(width=360,height=740))
-    page.goto("http://127.0.0.1:8190/demo/oidb/duyuru-1.html?test=1#test")
-    expected = page.locator("script[data-source]").get_attribute("data-source")
-    page.get_by_role("button", name="Erişilebilirlik seçenekleri (yerel demo)").click()
-    page.get_by_text("Kontrast",exact=True).click()
-    page.keyboard.press("Escape")
-    page.evaluate("document.addEventListener('isys-demo', e=>window.testData=Object.fromEntries(e.detail.data))")
-    w=page.locator("estu-isys")
-    w.locator("#open").click()
-    page.screenshot(path=out/"mobile.png")
-    for name in ["type","BirimID","KonuID"]:
-        w.locator('[name='+name+']').select_option(index=1)
-    w.locator("textarea").fill("Demo")
-    w.locator("#next").click()
-    w.locator("[name=KullaniciTipiID]").select_option(index=1)
-    for name,value in zip(["Adi","Soyadi","Eposta","Telefon"],["Test","Demo","demo@example.org","05000000000"]):
-        w.locator("[name=TalepKisi"+name+"]").fill(value)
-    w.locator("#next").click()
-    assert "DEMO-" in w.locator("#message").inner_text()
-    assert page.evaluate("""expected => testData.pageTitle === document.title
-        && testData.pageUrl === expected && testData.Aciklama === 'Demo'
-        && testData.site === 'Öğrenci İşleri Daire Başkanlığı'
-        && testData.browser === 'Chrome' && testData.deviceType === 'Bilgisayar'
-        && ['Windows', 'macOS', 'Linux'].includes(testData.operatingSystem)
-        && !('userAgent' in testData)""", expected)
-    print("PASS: klasik form")
+        expect(w.locator("#open")).to_be_focused()
+        print(file, flush=True)
+    assert not errors, errors
 
-    def click_next():
+    def next_step():
         w.locator("#next").click()
 
-    def choose_route():
-        w.locator("[name=BirimID]").select_option(index=1)
-        w.locator("[name=KonuID]").select_option(index=1)
+    def fill_request(text):
+        w.get_by_text("Öneri", exact=True).click()
+        w.locator("[name=BirimID]").select_option(label="Mühendislik Fakültesi")
+        w.locator("[name=KonuID]").select_option(label="Ulaşım")
+        w.locator("textarea").fill(text)
 
     def fill_contact():
-        w.locator("[name=KullaniciTipiID]").select_option(index=1)
-        for name, value in zip(
-            ["Adi", "Soyadi", "Eposta", "Telefon"],
-            ["Test", "Demo", "demo@example.org", "05000000000"],
-        ):
+        w.locator("[name=KullaniciTipiID]").select_option(label="Öğrenci")
+        for name, value in zip(["Adi", "Soyadi", "Eposta", "Telefon"],
+                               ["Test", "Kişi", "test@example.org", "05321234567"]):
             w.locator(f"[name=TalepKisi{name}]").fill(value)
 
-    page.goto("http://127.0.0.1:8190/demo/ceng/duyuru-1.html?widget=chat#test")
-    source = page.locator("script[data-source]").get_attribute("data-source")
-    page.evaluate("""document.addEventListener('isys-demo', ({detail}) => {
-        window.testData = Object.fromEntries(detail.data);
-        window.attachment = detail.data.get('dosyaurl')?.name;
-    })""")
+    # Mobile: validation, draft, attachment and a submission to the local API.
+    page.set_viewport_size(dict(width=360, height=740))
+    page.goto(BASE + "/demo/ceng/duyuru-1.html?test=1#test")
+    canonical = page.locator("link[rel=canonical]").get_attribute("href")
+    # Chromium hides multipart bodies with files from Playwright, so record the FormData itself.
+    page.evaluate("""() => {
+        const send = window.fetch;
+        window.fetch = (url, options) => {
+            window.sent = Object.fromEntries([...options.body].map(([k, v]) => [k, v.name ?? v]));
+            return send(url, options);
+        };
+    }""")
     w.locator("#open").click()
-    expect(w.locator("#title")).to_have_text("Alternatif versiyon*")
-    expect(w.locator("#source")).to_be_hidden()
-    expect(w.locator("#notice")).to_be_hidden()
-    expect(w.locator("legend .required")).to_have_css("display", "inline")
-    click_next()
-    expect(w.locator("#title")).to_have_text("Alternatif versiyon*")
+    expect(w.locator("#title")).to_have_text("Talebiniz")
+    assert "demo" not in w.locator("dialog").inner_text().lower()
+    page.screenshot(path=out/"mobile.png")
+    next_step()
     expect(w.locator("#error")).to_have_text("Bir talep türü seçin.")
-    page.screenshot(path=out/"chat-mobile.png")
     w.get_by_text("Öneri", exact=True).click()
-    click_next()
-    click_next()
-    expect(w.locator("#title")).to_have_text("Birim ve konu")
+    next_step()
     expect(w.locator("#error")).to_have_text("Talebi ileteceğiniz birimi seçin.")
-    choose_route()
-    click_next()
-    w.locator("textarea").fill("Sohbet akışı denemesi")
-    w.locator("[type=file]").set_input_files({
-        "name":"buyuk.txt", "mimeType":"text/plain", "buffer":b"x" * (5 * 1024 * 1024 + 1),
-    })
-    click_next()
-    expect(w.locator("#title")).to_have_text("Talep açıklaması")
-    expect(w.locator("#error")).to_have_text("En fazla 5 MB seçin.")
-    w.locator("[type=file]").set_input_files({
-        "name":"ornek.txt", "mimeType":"text/plain", "buffer":b"demo",
-    })
-    w.locator("#back").click()
+    expect(w.locator("[name=BirimID]")).to_be_focused()
+    fill_request("Ring seferleri hakkında")
+    w.locator("[type=file]").set_input_files(
+        {"name": "buyuk.txt", "mimeType": "text/plain", "buffer": b"x" * (5 * 1024 * 1024 + 1)})
+    next_step()
+    expect(w.locator("#error")).to_have_text("Dosya en fazla 5 MB olabilir.")
+    w.locator("[type=file]").set_input_files(
+        {"name": "ornek.txt", "mimeType": "text/plain", "buffer": b"ek"})
+    next_step()
+    expect(w.locator("#title")).to_have_text("İletişim bilgileri")
+    expect(w.locator("#summary")).to_have_text("Öneri · Mühendislik Fakültesi · Ulaşım")
+    expect(w.get_by_role("link", name="KVKK aydınlatma metni")).to_have_attribute(
+        "href", "https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk")
     w.locator("#back").click()
     expect(w.get_by_role("radio", name="Öneri")).to_be_checked()
-    click_next()
-    assert w.locator("[name=BirimID]").input_value()
-    click_next()
+    next_step()
     page.keyboard.press("Escape")
-    expect(w.locator("dialog")).to_be_hidden()
     w.locator("#open").click()
-    expect(w.locator("textarea")).to_have_value("Sohbet akışı denemesi")
-    click_next()
+    expect(w.locator("#title")).to_have_text("İletişim bilgileri")
     fill_contact()
     w.locator("[name=TalepKisiEposta]").fill("eksik")
-    click_next()
+    next_step()
     expect(w.locator("#error")).to_contain_text("Örnek: ad@ornek.com")
-    w.locator("[name=TalepKisiEposta]").fill("demo@example.org")
-    w.locator("[name=TalepKisiTelefon]").fill("123")
-    click_next()
-    expect(w.locator("#error")).to_contain_text("0 ile birlikte 11 rakam")
-    expect(w.locator("[name=TalepKisiTelefon]")).to_be_focused()
+    w.locator("[name=TalepKisiEposta]").fill("test@example.org")
     phone = w.locator("[name=TalepKisiTelefon]")
+    phone.fill("123")
+    next_step()
+    expect(w.locator("#error")).to_contain_text("0 ile birlikte 11 rakam")
+    expect(phone).to_be_focused()
     phone.fill("+90 (532) 123-45-67")
     expect(phone).to_have_value("0 532 123 45 67")
     phone.fill("")
     phone.press_sequentially("5321234567")
     expect(phone).to_have_value("0 532 123 45 67")
-    click_next()
-    expect(w.locator("#message")).to_contain_text("DEMO-")
-    assert page.evaluate("""source => testData.pageUrl === source
-        && testData.pageTitle === document.title && testData.site === 'Bilgisayar Mühendisliği'
-        && testData.TalepKisiTelefon === '05321234567' && testData.type === 'Öneri' && testData.BirimID && testData.KonuID
-        && testData.Aciklama === 'Sohbet akışı denemesi'
-        && testData.browser === 'Chrome' && attachment === 'ornek.txt'""", source)
+    page.screenshot(path=out/"mobile-contact.png")
+    next_step()
+    expect(w.locator("#title")).to_have_text("Talebiniz alındı")
+    number = w.locator("output").text_content()
+    assert len(number) == 8, number
+    expect(w.get_by_role("link", name="İŞYS Talep Sorgula")).to_be_visible()
+    page.screenshot(path=out/"mobile-result.png")
+    sent = page.evaluate("window.sent")
+    expected = dict(type="Öneri", BirimID="5", Aciklama="Ring seferleri hakkında",
+                    TalepKisiTelefon="05321234567", dosyaurl="ornek.txt",
+                    site="Bilgisayar Mühendisliği", pageUrl=canonical,
+                    browser="Chrome", deviceType="Bilgisayar")
+    assert all(sent.get(k) == v for k, v in expected.items()), sent
+    assert sent["pageTitle"] and sent["operatingSystem"] != "Bilinmiyor", sent
     w.locator("#done").click()
     expect(w.locator("dialog")).to_be_hidden()
     w.locator("#open").click()
     expect(w.get_by_role("radio", name="Öneri")).not_to_be_checked()
+    page.keyboard.press("Escape")
     assert not errors, errors
-    print("PASS: mobil sohbet, doğrulama, ek, taslak, kaynak bilgisi")
+    print("PASS: mobil akış, doğrulama, ek, taslak ve gönderim", flush=True)
 
-    # A stub endpoint verifies the production embed and retry without contacting ESTÜ.
+    # Desktop: a failing then succeeding API, with the panel closed while waiting.
     page.set_viewport_size(dict(width=1366, height=768))
-    requests = []
-    pending_routes = []
-    def handle_submission(route):
-        requests.append(route.request.post_data_buffer)
-        pending_routes.append(route)
-
-    page.route("**/test-submit", handle_submission)
-    page.route("**/test-embed", lambda route: route.fulfill(content_type="text/html; charset=utf-8", body="""
-        <title>Deneme yerleştirmesi</title><body>
-        <script defer src="/widget.js" data-flow="chat" data-site="Deneme"
-                data-endpoint="/test-submit"></script>
-        </body>
-    """))
-    page.goto("http://127.0.0.1:8190/test-embed")
+    pending = []
+    page.route("**/test-submit", lambda route: pending.append(route))
+    page.route("**/test-embed", lambda route: route.fulfill(
+        content_type="text/html; charset=utf-8",
+        body='<title>Deneme</title><body><script defer src="/widget.js" '
+             'data-site="Deneme" data-endpoint="/test-submit"></script></body>'))
+    page.goto(BASE + "/test-embed")
     w.locator("#open").click()
-    w.get_by_text("İstek", exact=True).click()
-    click_next()
-    choose_route()
-    click_next()
-    w.locator("textarea").fill("Yeniden deneme")
-    click_next()
+    fill_request("Yeniden deneme")
+    next_step()
     fill_contact()
     with page.expect_request("**/test-submit"):
-        click_next()
+        next_step()
     expect(w.locator("#pending")).to_contain_text("gönderiliyor")
     page.keyboard.press("Escape")
-    expect(w.locator("dialog")).to_be_hidden()
     w.locator("#open").click()
-    expect(w.locator("#pending")).to_be_visible()
     expect(w.locator("#next")).to_be_disabled()
     page.keyboard.press("Escape")
-    pending_routes.pop(0).fulfill(status=503, json={})
+    pending.pop(0).fulfill(status=503, json={})
     expect(w.locator("#pending")).to_be_empty()
     w.locator("#open").click()
-    expect(w.locator("#error")).to_contain_text("Gönderim doğrulanamadı")
-    expect(w.locator("[name=TalepKisiEposta]")).to_have_value("demo@example.org")
-    with page.expect_request("**/test-submit"):
-        click_next()
-    page.keyboard.press("Escape")
-    expect(w.locator("dialog")).to_be_hidden()
-    pending_routes.pop(0).fulfill(status=200, json={"id":"TEST-42"})
-    expect(w.locator("#pending")).to_be_empty()
-    w.locator("#open").click()
-    expect(w.locator("#message")).to_contain_text("TEST-42")
+    expect(w.locator("#error")).to_contain_text("Talep gönderilemedi")
+    expect(w.locator("[name=TalepKisiEposta]")).to_have_value("test@example.org")
+    with page.expect_request("**/test-submit") as request:
+        next_step()
+    assert b"http://127.0.0.1:8190/test-embed" in request.value.post_data_buffer
+    pending.pop(0).fulfill(status=200, json={"id": "TEST-42"})
+    expect(w.locator("output")).to_have_text("TEST-42")
     expect(w.locator("#done")).to_be_focused()
-    assert len(requests) == 2
-    assert all(b'http://127.0.0.1:8190/test-embed' in body
-               and b'Yeniden deneme' in body and b'name="dosyaurl"' not in body
-               for body in requests)
-    assert all("503 http://127.0.0.1:8190/test-submit" == error for error in errors), errors
-    print("PASS: kapatıp açma, bekleyen gönderim, hata, yeniden deneme ve sonuç")
+    assert errors == ["503 http://127.0.0.1:8190/test-submit"], errors
+    errors.clear()
+
+    # A page without data-endpoint gets no widget.
+    page.route("**/no-endpoint", lambda route: route.fulfill(
+        content_type="text/html; charset=utf-8",
+        body='<body><script src="/widget.js"></script></body>'))
+    page.goto(BASE + "/no-endpoint")
+    page.wait_for_load_state()
+    assert not page.locator("estu-isys").count()
+    print("PASS: hata, yeniden deneme, eksik yapılandırma", flush=True)
     browser.close()
