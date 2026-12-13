@@ -38,7 +38,7 @@
   };
   const categories = ['Bilgi Talebi', 'İstek', 'Memnuniyet', 'Öneri', 'Şikayet'];
   const kvkkUrl = config.kvkk || 'https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk';
-  const trackUrl = config.track || 'https://isys.eskisehir.edu.tr/Home/TalepSorgu/';
+  const storageKey = 'estu-isys-talep';
   const missing = {
     type: 'Bir talep türü seçin.',
     BirimID: 'Talebi ileteceğiniz birimi seçin.',
@@ -49,6 +49,7 @@
     TalepKisiSoyadi: 'Soyadınızı yazın.',
     TalepKisiEposta: 'E-posta adresinizi yazın.',
     TalepKisiTelefon: 'Telefon numaranızı yazın.',
+    TalepNo: 'Talep numaranızı yazın.',
   };
 
   // Only coarse families are sent; the raw user-agent string never leaves the page.
@@ -83,12 +84,16 @@
     }
   }
 
+  const remember = id => { try { localStorage.setItem(storageKey, id); } catch {} };
+  const recall = () => { try { return localStorage.getItem(storageKey) || ''; } catch { return ''; } };
+
   function mount() {
     if (document.querySelector('estu-isys')) return;
     if (!config.endpoint) {
       console.error('estu-isys: data-endpoint tanımlı değil, widget yüklenmedi.');
       return;
     }
+    const endpoint = config.endpoint.replace(/\/$/, '');
     const host = document.createElement('estu-isys');
     const root = host.attachShadow({mode: 'open'});
     const site = config.site || location.hostname;
@@ -116,10 +121,13 @@
     }
     header,footer,.row{display:flex;gap:10px;align-items:center}
     .row{align-items:flex-start}
-    header{justify-content:space-between;padding:18px 22px 14px;border-bottom:1px solid #e6e9ee}
+    header{justify-content:space-between;padding:18px 22px 12px}
     h2{margin:3px 0 0;font-size:21px;line-height:1.2;letter-spacing:-.5px}
     small{color:var(--accent);font-size:12px;font-weight:700}
     #close{font-size:24px;line-height:1;padding:8px 12px;background:#f2f4f7}
+    .tabs{display:flex;gap:4px;margin:0 22px;padding:4px;background:#f2f4f7;border-radius:12px}
+    .tabs button{flex:1;padding:8px;border-radius:9px;color:#516076;font-size:14px}
+    .tabs button[aria-pressed=true]{background:white;color:#192439;box-shadow:0 1px 4px #14223920}
     main{padding:16px 22px 20px}
     p{margin:0 0 12px;color:#516076;font-size:13px;overflow-wrap:anywhere}
     label,legend{display:block;font-size:13px;font-weight:600;margin-bottom:12px;min-width:0;flex:1}
@@ -137,58 +145,84 @@
     #summary{color:#192439;background:#f4f6f9;padding:9px 12px;border-radius:10px}
     footer{margin-top:14px}
     .primary{flex:1;background:var(--accent);color:white}
-    #error,.required{color:#a61938}
-    #error:empty,#pending:empty{display:none}
+    .secondary{background:#f2f4f7}
+    .error,.required{color:#a61938}
+    .error:empty,#pending:empty{display:none}
     [aria-invalid=true]{border-color:#a61938}
     #number{display:flex;gap:8px;align-items:center;margin-bottom:12px}
     #number output{flex:1;font:600 20px/1.2 ui-monospace,monospace;letter-spacing:.5px;padding:10px 12px;background:#f4f6f9;border-radius:10px}
-    #copy{background:#f2f4f7}
-    #done{width:100%}
-    @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}header{padding:12px 16px}label{margin-bottom:9px}textarea{min-height:70px}#open{right:14px;width:50px;height:50px}}
+    #result .row{align-items:stretch}
+    #lookup .row{align-items:flex-end}
+    #lookup .row button{margin-bottom:12px}
+    dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:4px 0 0;padding:14px;background:#f4f6f9;border-radius:12px;font-size:14px}
+    dt{color:#516076;font-size:13px}
+    dd{margin:0;overflow-wrap:anywhere}
+    #status-durum{font-weight:700;color:var(--accent)}
+    @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}header{padding:12px 16px 10px}.tabs{margin:0 16px}label{margin-bottom:9px}textarea{min-height:70px}#open{right:14px;width:50px;height:50px}}
     </style>
     <button id="open" aria-label="İstek, öneri veya şikayet gönder" aria-haspopup="dialog" title="İstek, öneri veya şikayet gönder">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z"/><path d="M8 9h8M8 13h5"/></svg>
     </button>
     <dialog aria-labelledby="title" lang="tr">
       <header><div><small id="brand"></small><h2 id="title"></h2></div><button id="close" aria-label="Kapat">×</button></header>
+      <div class="tabs"><button type="button" data-tab="new" aria-pressed="true">Yeni talep</button><button type="button" data-tab="track" aria-pressed="false">Talep sorgula</button></div>
       <main>
-      <form novalidate>
-        <section>
-          <fieldset class="types"><legend>Talep türü${star}</legend>
-            ${categories.map(label => `<label><input type="radio" name="type" value="${label}" required><span>${label}</span></label>`).join('')}
-          </fieldset>
-          <label>Birim${star}<select name="BirimID" required></select></label>
-          <label>Konu${star}<select name="KonuID" required></select></label>
-          <label>Açıklama${star}<textarea name="Aciklama" maxlength="4000" required></textarea></label>
-          <label>Dosya (isteğe bağlı, en fazla 5 MB)<input type="file" name="dosyaurl"></label>
-        </section>
-        <section hidden>
-          <p id="summary"></p>
-          <label>Kullanıcı tipi${star}<select name="KullaniciTipiID" required></select></label>
-          <div class="row"><label>Ad${star}<input name="TalepKisiAdi" autocomplete="given-name" required></label>
-          <label>Soyad${star}<input name="TalepKisiSoyadi" autocomplete="family-name" required></label></div>
-          <label>E-posta${star}<input type="email" name="TalepKisiEposta" autocomplete="email" required></label>
-          <label>Telefon${star}<input type="tel" name="TalepKisiTelefon" autocomplete="tel" inputmode="tel" placeholder="0 532 123 45 67" required></label>
-          <p>Kişisel verileriniz talebinizi yanıtlamak için işlenir. <a href="${kvkkUrl}" target="_blank" rel="noopener">KVKK aydınlatma metni</a></p>
-        </section>
-        <p id="error" role="alert"></p>
-        <footer><button type="button" id="back">Geri</button><button class="primary" id="next"></button></footer>
-      </form>
-      <p id="pending" role="status"></p>
-      <div id="result" hidden>
-        <p>Talep numaranızı saklayın. Durumunu bu numarayla <a href="${trackUrl}" target="_blank" rel="noopener">İŞYS Talep Sorgula</a> sayfasından izleyebilirsiniz.</p>
-        <div id="number"><output aria-label="Talep numarası"></output><button id="copy" type="button">Kopyala</button></div>
-        <button class="primary" id="done">Tamam</button>
+      <div id="new">
+        <form id="request" novalidate>
+          <section>
+            <fieldset class="types"><legend>Talep türü${star}</legend>
+              ${categories.map(label => `<label><input type="radio" name="type" value="${label}" required><span>${label}</span></label>`).join('')}
+            </fieldset>
+            <label>Birim${star}<select name="BirimID" required></select></label>
+            <label>Konu${star}<select name="KonuID" required></select></label>
+            <label>Açıklama${star}<textarea name="Aciklama" maxlength="4000" required></textarea></label>
+            <label>Dosya (isteğe bağlı, en fazla 5 MB)<input type="file" name="dosyaurl"></label>
+          </section>
+          <section hidden>
+            <p id="summary"></p>
+            <label>Kullanıcı tipi${star}<select name="KullaniciTipiID" required></select></label>
+            <div class="row"><label>Ad${star}<input name="TalepKisiAdi" autocomplete="given-name" required></label>
+            <label>Soyad${star}<input name="TalepKisiSoyadi" autocomplete="family-name" required></label></div>
+            <label>E-posta${star}<input type="email" name="TalepKisiEposta" autocomplete="email" required></label>
+            <label>Telefon${star}<input type="tel" name="TalepKisiTelefon" autocomplete="tel" inputmode="tel" placeholder="0 532 123 45 67" required></label>
+            <p>Kişisel verileriniz talebinizi yanıtlamak için işlenir. <a href="${kvkkUrl}" target="_blank" rel="noopener">KVKK aydınlatma metni</a></p>
+          </section>
+          <p class="error" id="request-error" role="alert"></p>
+          <footer><button type="button" id="back">Geri</button><button class="primary" id="next"></button></footer>
+        </form>
+        <p id="pending" role="status"></p>
+        <div id="result" hidden>
+          <p>Talep numaranızı saklayın. Talebinizin durumunu istediğiniz zaman bu penceredeki <b>Talep sorgula</b> sekmesinden öğrenebilirsiniz.</p>
+          <div id="number"><output aria-label="Talep numarası"></output><button id="copy" class="secondary" type="button">Kopyala</button></div>
+          <div class="row"><button class="secondary" id="check" type="button">Durumu sorgula</button><button class="primary" id="done" type="button">Tamam</button></div>
+        </div>
+      </div>
+      <div id="track" hidden>
+        <form id="lookup" novalidate>
+          <p>Talebi gönderdiğinizde verilen numarayı yazın.</p>
+          <div class="row"><label>Talep numarası${star}<input name="TalepNo" maxlength="50" autocomplete="off" spellcheck="false" required></label>
+          <button class="primary" id="query">Sorgula</button></div>
+        </form>
+        <p class="error" id="lookup-error" role="alert"></p>
+        <dl id="status" hidden aria-live="polite">
+          <dt>Durum</dt><dd id="status-durum"></dd>
+          <dt>Talep türü</dt><dd id="status-type"></dd>
+          <dt>Birim</dt><dd id="status-birim"></dd>
+          <dt>Konu</dt><dd id="status-konu"></dd>
+          <dt>Tarih</dt><dd id="status-tarih"></dd>
+          <dt id="status-yanit-label">Yanıt</dt><dd id="status-yanit"></dd>
+        </dl>
       </div>
       </main>
     </dialog>`;
     document.body.append(host);
 
     const $ = selector => root.querySelector(selector);
-    const dialog = $('dialog'), form = $('form'), fields = form.elements, phone = fields.TalepKisiTelefon;
-    const steps = [...root.querySelectorAll('section')];
+    const dialog = $('dialog'), form = $('#request'), fields = form.elements;
+    const lookup = $('#lookup'), ticket = lookup.elements.TalepNo, phone = fields.TalepKisiTelefon;
+    const steps = [...form.querySelectorAll('section')];
     const titles = ['Talebiniz', 'İletişim bilgileri'];
-    let step = 0, context, invalidField;
+    let step = 0, tab = 'new', context, invalidField;
 
     function fillOptions(lists) {
       for (const [name, list] of Object.entries(lists)) {
@@ -200,52 +234,76 @@
           .map(([id, label]) => new Option(label, id)));
         select.value = value;
       }
+      // The site's own unit starts selected, also after a reset, but can be changed.
+      const own = [...fields.BirimID.options].find(option => option.value && option.value === config.birim);
+      if (own) {
+        own.defaultSelected = true;
+        if (!fields.BirimID.value) fields.BirimID.value = own.value;
+      }
     }
     fillOptions(choices);
     if (config.options) {
       fetch(config.options).then(r => r.ok ? r.json() : Promise.reject()).then(fillOptions)
         .catch(() => console.warn('estu-isys: data-options okunamadı, yerleşik listeler kullanılıyor.'));
     }
+    const label = (name, id) => [...fields[name].options].find(o => o.value === String(id))?.text ?? '';
 
     function clearError() {
-      $('#error').textContent = '';
+      root.querySelectorAll('.error').forEach(p => { p.textContent = ''; });
       invalidField?.removeAttribute('aria-invalid');
       invalidField = null;
     }
-    function showError(control) {
+    function showError(control, box) {
       clearError();
       invalidField = control;
       control.setAttribute('aria-invalid', 'true');
       const {validity} = control;
-      $('#error').textContent = validity.valueMissing ? missing[control.name]
+      box.textContent = validity.valueMissing ? missing[control.name]
         : validity.typeMismatch ? 'Geçerli bir e-posta adresi yazın. Örnek: ad@ornek.com'
         : control.validationMessage;
       control.focus();
     }
-    function focusStep() {
+    function focusCurrent() {
+      if (tab === 'track') return ticket.focus();
+      if (!$('#result').hidden) return $('#done').focus();
+      if ($('#next').disabled) return;
       const section = steps[step];
       (invalidField || section.querySelector('input:checked') ||
         section.querySelector('input,select,textarea')).focus();
+    }
+    function setTitle() {
+      $('#title').textContent = tab === 'track' ? 'Talep sorgula'
+        : !$('#result').hidden ? 'Talebiniz alındı' : titles[step];
     }
     function show(i) {
       step = i;
       steps.forEach((section, j) => { section.hidden = j !== i; });
       $('#back').hidden = i === 0;
       $('#next').textContent = i === steps.length - 1 ? 'Gönder' : 'Devam et';
-      $('#title').textContent = titles[i];
-      $('#summary').textContent = [fields.type.value, fields.BirimID.selectedOptions[0]?.text,
-        fields.KonuID.selectedOptions[0]?.text].join(' · ');
+      $('#summary').textContent = [fields.type.value, label('BirimID', fields.BirimID.value),
+        label('KonuID', fields.KonuID.value)].join(' · ');
       clearError();
+      setTitle();
       dialog.scrollTop = 0;
-      if (dialog.open) focusStep();
+      if (dialog.open) focusCurrent();
+    }
+    function switchTab(name) {
+      tab = name;
+      root.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === name));
+      $('#new').hidden = name !== 'new';
+      $('#track').hidden = name !== 'track';
+      if (name === 'track' && !ticket.value) ticket.value = recall();
+      clearError();
+      setTitle();
+      if (dialog.open) focusCurrent();
     }
 
     $('#brand').textContent = 'İŞYS · ' + site;
+    root.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
     $('#open').onclick = () => {
       context = {site, pageUrl: pageUrl(), pageTitle: document.title};
       dialog.showModal();
-      if (!$('#result').hidden) $('#done').focus();
-      else if (!$('#next').disabled) focusStep();
+      focusCurrent();
     };
     $('#close').onclick = () => dialog.close();
     $('#back').onclick = () => show(step - 1);
@@ -257,11 +315,20 @@
         getSelection().selectAllChildren($('output'));
       }
     };
-    $('#done').onclick = () => {
-      dialog.close();
+    function newRequest() {
       $('#result').hidden = true;
       form.hidden = false;
       show(0);
+    }
+    $('#done').onclick = () => {
+      dialog.close();
+      newRequest();
+    };
+    $('#check').onclick = () => {
+      ticket.value = $('output').value;
+      newRequest();
+      switchTab('track');
+      lookup.requestSubmit();
     };
 
     phone.oninput = () => {
@@ -276,16 +343,16 @@
     };
     fields.dosyaurl.onchange = e => e.target.setCustomValidity(
       e.target.files[0]?.size > 5 * 1024 * 1024 ? 'Dosya en fazla 5 MB olabilir.' : '');
-    form.oninput = e => {
+    root.addEventListener('input', e => {
       if (invalidField?.name === e.target.name) clearError();
-    };
+    });
 
     form.onsubmit = async e => {
       e.preventDefault();
       if ($('#next').disabled) return;
       const invalid = [...steps[step].querySelectorAll('input,select,textarea')]
         .find(control => !control.validity.valid);
-      if (invalid) return showError(invalid);
+      if (invalid) return showError(invalid, $('#request-error'));
       if (step < steps.length - 1) return show(step + 1);
 
       const data = new FormData(form);
@@ -299,20 +366,20 @@
       steps[step].inert = true;
       clearError();
       try {
-        const response = await fetch(config.endpoint,
-          {method: 'POST', body: data, signal: AbortSignal.timeout(20000)});
+        const response = await fetch(endpoint, {method: 'POST', body: data, signal: AbortSignal.timeout(20000)});
         const id = response.ok && (await response.json()).id;
         if (!id) throw Error();
+        remember(id);
         form.hidden = true;
         form.reset();
         fields.dosyaurl.setCustomValidity('');
         $('#result').hidden = false;
-        $('#title').textContent = 'Talebiniz alındı';
         $('output').value = id;
         $('#copy').textContent = 'Kopyala';
-        if (dialog.open) $('#done').focus();
+        setTitle();
+        if (dialog.open && tab === 'new') $('#done').focus();
       } catch {
-        $('#error').textContent = 'Talep gönderilemedi. Bilgileriniz formda duruyor, tekrar deneyebilirsiniz.';
+        $('#request-error').textContent = 'Talep gönderilemedi. Bilgileriniz formda duruyor, tekrar deneyebilirsiniz.';
       } finally {
         $('#next').disabled = $('#back').disabled = false;
         $('#next').textContent = 'Gönder';
@@ -320,7 +387,41 @@
         steps[step].inert = false;
       }
     };
+
+    lookup.onsubmit = async e => {
+      e.preventDefault();
+      ticket.value = ticket.value.trim();
+      if (!ticket.validity.valid) return showError(ticket, $('#lookup-error'));
+      $('#query').disabled = true;
+      $('#status').hidden = true;
+      clearError();
+      try {
+        const response = await fetch(`${endpoint}/${encodeURIComponent(ticket.value)}`,
+          {signal: AbortSignal.timeout(20000)});
+        if (response.status === 404) {
+          $('#lookup-error').textContent = 'Bu numarayla bir talep bulunamadı. Numarayı kontrol edin.';
+          return;
+        }
+        if (!response.ok) throw Error();
+        const talep = await response.json();
+        $('#status-durum').textContent = talep.durum;
+        $('#status-type').textContent = talep.type;
+        $('#status-birim').textContent = label('BirimID', talep.BirimID);
+        $('#status-konu').textContent = label('KonuID', talep.KonuID);
+        $('#status-tarih').textContent = new Date(talep.tarih).toLocaleString('tr-TR',
+          {dateStyle: 'long', timeStyle: 'short'});
+        $('#status-yanit').textContent = talep.yanit || '';
+        $('#status-yanit').hidden = $('#status-yanit-label').hidden = !talep.yanit;
+        $('#status').hidden = false;
+      } catch {
+        $('#lookup-error').textContent = 'Sorgulama yapılamadı. Biraz sonra tekrar deneyin.';
+      } finally {
+        $('#query').disabled = false;
+      }
+    };
+
     show(0);
+    switchTab('new');
   }
 
   if (document.body) mount();

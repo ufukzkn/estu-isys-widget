@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>İŞYS widget · Kurulum kodu</title>
+<style>
+  body{background:#f4f5f8;color:#18233b;font:16px/1.5 system-ui;margin:5vh auto;padding:0 5vw 120px;max-width:800px}
+  small{color:#aa1536;font-weight:bold}
+  h1{font-size:clamp(26px,5vw,40px);letter-spacing:-1px;margin:8px 0}
+  p{color:#54617a;margin:0 0 24px}
+  section{background:white;padding:18px 22px;border-radius:16px;margin-bottom:14px;box-shadow:0 3px 14px #19233d09}
+  h2{font-size:18px;margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+  .wide{grid-column:1/-1}
+  label{display:block;font-size:14px;font-weight:600}
+  label span{display:block;font-weight:400;color:#54617a;font-size:13px}
+  input,select{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border:1px solid #cbd2dc;border-radius:9px;font:inherit;font-size:15px;background:white}
+  pre{margin:0 0 12px;padding:14px;background:#18233b;color:#f4f5f8;border-radius:12px;white-space:pre-wrap;word-break:break-all;font-size:14px}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:#971535;color:white}
+  a{color:#971535;font-weight:600}
+  @media(max-width:540px){.grid{grid-template-columns:1fr}section{padding:16px}}
+</style>
+<small>ESTÜ · İŞYS</small>
+<h1>Kurulum kodu</h1>
+<p>Siteyi seçin veya bilgileri girin. Oluşan kodu sitenin sayfa şablonuna, <code>&lt;/body&gt;</code> etiketinden önce ekleyin. Sağ alttaki düğme bu ayarlarla çalışan önizlemedir. <a href="/">Örnek sayfalara dön</a></p>
+
+<section>
+  <h2>Ayarlar</h2>
+  <form class="grid" id="settings">
+    <label class="wide">Hazır ayar
+      <select id="preset">
+        <option value="">Özel</option>
+      </select>
+    </label>
+    <label>Site adı<span>Talebin hangi siteden geldiğini gösterir.</span><input name="site" required></label>
+    <label>Önceden seçili birim<span>Kullanıcı formda değiştirebilir.</span><select name="birim"><option value="">Seçili gelmesin</option></select></label>
+    <label class="wide">KVKK aydınlatma metni<span>Boş bırakılırsa ESTÜ'nün genel KVKK sayfası kullanılır.</span><input name="kvkk" type="url" placeholder="https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk"></label>
+    <label>Alttan uzaklık (piksel)<span>Ana sitede UserWay düğmesi için 88 kullanın.</span><input name="bottom" type="number" min="0" max="400" placeholder="24"></label>
+    <label>API adresi<span>Talepleri alacak sunucu.</span><input name="endpoint" type="url" required></label>
+    <label class="wide">Widget adresi<input name="src" type="url" required></label>
+  </form>
+</section>
+
+<section>
+  <h2>Kod</h2>
+  <pre id="code"></pre>
+  <button type="button" id="copy">Kopyala</button>
+</section>
+
+<script>
+  const presets = {
+    ceng: {site: 'Bilgisayar Mühendisliği', birim: '5'},
+    mf: {site: 'Mühendislik Fakültesi', birim: '5'},
+    uib: {site: 'Uluslararası İlişkiler Birimi', birim: '18'},
+    oidb: {site: 'Öğrenci İşleri Daire Başkanlığı', birim: '17', kvkk: 'https://oidb.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-2'},
+    ydyo: {site: 'Yabancı Diller Yüksekokulu', birim: '18', kvkk: 'https://ydyo.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-aydinlatma-metni'},
+    www: {site: 'Eskişehir Teknik Üniversitesi', bottom: '88'},
+  };
+  const form = document.getElementById('settings'), fields = form.elements;
+  const preset = document.getElementById('preset'), code = document.getElementById('code');
+  const names = ['site', 'birim', 'kvkk', 'bottom'];
+  for (const [key, value] of Object.entries(presets)) preset.add(new Option(value.site, key));
+  fields.src.value = location.origin + '/widget.js';
+  fields.endpoint.value = location.origin + '/api/talep';
+
+  const escape = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  function attributes() {
+    const attrs = {src: fields.src.value, 'data-endpoint': fields.endpoint.value, 'data-site': fields.site.value.trim()};
+    for (const name of ['birim', 'kvkk', 'bottom']) if (fields[name].value) attrs['data-' + name] = fields[name].value;
+    return attrs;
+  }
+
+  let script, timer;
+  function preview() {
+    document.querySelector('estu-isys')?.remove();
+    script?.remove();
+    script = document.createElement('script');
+    for (const [key, value] of Object.entries(attributes())) script.setAttribute(key, value);
+    script.onload = fillUnits;
+    document.body.append(script);
+  }
+  // The unit list comes from the widget itself, so the two never disagree.
+  function fillUnits() {
+    if (fields.birim.options.length > 1) return;
+    const units = document.querySelector('estu-isys')?.shadowRoot.querySelector('[name=BirimID]');
+    for (const option of units?.options ?? []) if (option.value) fields.birim.add(new Option(option.text, option.value));
+    fields.birim.value = presets[preset.value]?.birim ?? '';
+    render();
+  }
+  function render() {
+    code.textContent = '<script defer ' + Object.entries(attributes())
+      .map(([key, value]) => `${key}="${escape(value)}"`).join('\n        ') + '></' + 'script>';
+    document.getElementById('copy').textContent = 'Kopyala';
+  }
+  function update() {
+    render();
+    clearTimeout(timer);
+    timer = setTimeout(preview, 300);
+  }
+
+  preset.onchange = () => {
+    const values = presets[preset.value] ?? {};
+    for (const name of names) fields[name].value = values[name] ?? '';
+    update();
+  };
+  form.oninput = e => {
+    if (e.target !== preset) preset.value = '';
+    update();
+  };
+  document.getElementById('copy').onclick = async e => {
+    await navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = 'Kopyalandı';
+  };
+  preset.value = 'mf';
+  preset.onchange();
+</script>
+</html>

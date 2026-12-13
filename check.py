@@ -75,19 +75,20 @@ with sync_playwright() as p:
     }""")
     w.locator("#open").click()
     expect(w.locator("#title")).to_have_text("Talebiniz")
+    expect(w.locator("[name=BirimID]")).to_have_value("5")
     assert "demo" not in w.locator("dialog").inner_text().lower()
     page.screenshot(path=out/"mobile.png")
     next_step()
-    expect(w.locator("#error")).to_have_text("Bir talep türü seçin.")
+    expect(w.locator("#request-error")).to_have_text("Bir talep türü seçin.")
     w.get_by_text("Öneri", exact=True).click()
     next_step()
-    expect(w.locator("#error")).to_have_text("Talebi ileteceğiniz birimi seçin.")
-    expect(w.locator("[name=BirimID]")).to_be_focused()
+    expect(w.locator("#request-error")).to_have_text("Bir konu seçin.")
+    expect(w.locator("[name=KonuID]")).to_be_focused()
     fill_request("Ring seferleri hakkında")
     w.locator("[type=file]").set_input_files(
         {"name": "buyuk.txt", "mimeType": "text/plain", "buffer": b"x" * (5 * 1024 * 1024 + 1)})
     next_step()
-    expect(w.locator("#error")).to_have_text("Dosya en fazla 5 MB olabilir.")
+    expect(w.locator("#request-error")).to_have_text("Dosya en fazla 5 MB olabilir.")
     w.locator("[type=file]").set_input_files(
         {"name": "ornek.txt", "mimeType": "text/plain", "buffer": b"ek"})
     next_step()
@@ -104,12 +105,12 @@ with sync_playwright() as p:
     fill_contact()
     w.locator("[name=TalepKisiEposta]").fill("eksik")
     next_step()
-    expect(w.locator("#error")).to_contain_text("Örnek: ad@ornek.com")
+    expect(w.locator("#request-error")).to_contain_text("Örnek: ad@ornek.com")
     w.locator("[name=TalepKisiEposta]").fill("test@example.org")
     phone = w.locator("[name=TalepKisiTelefon]")
     phone.fill("123")
     next_step()
-    expect(w.locator("#error")).to_contain_text("0 ile birlikte 11 rakam")
+    expect(w.locator("#request-error")).to_contain_text("0 ile birlikte 11 rakam")
     expect(phone).to_be_focused()
     phone.fill("+90 (532) 123-45-67")
     expect(phone).to_have_value("0 532 123 45 67")
@@ -121,7 +122,7 @@ with sync_playwright() as p:
     expect(w.locator("#title")).to_have_text("Talebiniz alındı")
     number = w.locator("output").text_content()
     assert len(number) == 8, number
-    expect(w.get_by_role("link", name="İŞYS Talep Sorgula")).to_be_visible()
+    expect(w.locator("#result")).to_contain_text("Talep sorgula")
     page.screenshot(path=out/"mobile-result.png")
     sent = page.evaluate("window.sent")
     expected = dict(type="Öneri", BirimID="5", Aciklama="Ring seferleri hakkında",
@@ -134,9 +135,36 @@ with sync_playwright() as p:
     expect(w.locator("dialog")).to_be_hidden()
     w.locator("#open").click()
     expect(w.get_by_role("radio", name="Öneri")).not_to_be_checked()
+    expect(w.locator("[name=BirimID]")).to_have_value("5")
     page.keyboard.press("Escape")
     assert not errors, errors
     print("PASS: mobil akış, doğrulama, ek, taslak ve gönderim", flush=True)
+
+    # Status query: from the result screen, after a reload, and for an unknown number.
+    page.reload()
+    w.locator("#open").click()
+    w.get_by_role("button", name="Talep sorgula").click()
+    expect(w.locator("#title")).to_have_text("Talep sorgula")
+    expect(w.locator("[name=TalepNo]")).to_have_value(number)
+    w.locator("#query").click()
+    expect(w.locator("#status-durum")).to_have_text("Alındı")
+    expect(w.locator("#status-type")).to_have_text("Öneri")
+    expect(w.locator("#status-birim")).to_have_text("Mühendislik Fakültesi")
+    expect(w.locator("#status-konu")).to_have_text("Ulaşım")
+    page.screenshot(path=out/"mobile-status.png")
+    w.locator("[name=TalepNo]").fill("YOKBOYLE")
+    w.locator("#query").click()
+    expect(w.locator("#lookup-error")).to_contain_text("bulunamadı")
+    expect(w.locator("#status")).to_be_hidden()
+    w.locator("[name=TalepNo]").fill("")
+    w.locator("#query").click()
+    expect(w.locator("#lookup-error")).to_have_text("Talep numaranızı yazın.")
+    w.get_by_role("button", name="Yeni talep").click()
+    expect(w.locator("#title")).to_have_text("Talebiniz")
+    page.keyboard.press("Escape")
+    assert errors == [f"404 {BASE}/api/talep/YOKBOYLE"], errors
+    errors.clear()
+    print("PASS: talep sorgulama", flush=True)
 
     # Desktop: a failing then succeeding API, with the panel closed while waiting.
     page.set_viewport_size(dict(width=1366, height=768))
@@ -161,7 +189,7 @@ with sync_playwright() as p:
     pending.pop(0).fulfill(status=503, json={})
     expect(w.locator("#pending")).to_be_empty()
     w.locator("#open").click()
-    expect(w.locator("#error")).to_contain_text("Talep gönderilemedi")
+    expect(w.locator("#request-error")).to_contain_text("Talep gönderilemedi")
     expect(w.locator("[name=TalepKisiEposta]")).to_have_value("test@example.org")
     with page.expect_request("**/test-submit") as request:
         next_step()
@@ -169,6 +197,12 @@ with sync_playwright() as p:
     pending.pop(0).fulfill(status=200, json={"id": "TEST-42"})
     expect(w.locator("output")).to_have_text("TEST-42")
     expect(w.locator("#done")).to_be_focused()
+    page.route("**/test-submit/TEST-42", lambda route: route.fulfill(json={
+        "id": "TEST-42", "durum": "Yanıtlandı", "type": "Öneri", "BirimID": "5", "KonuID": "15",
+        "tarih": "2026-12-13T10:00:00Z", "yanit": "Ring saatleri güncellendi."}))
+    w.locator("#check").click()
+    expect(w.locator("#status-yanit")).to_have_text("Ring saatleri güncellendi.")
+    expect(w.locator("[name=TalepNo]")).to_have_value("TEST-42")
     assert errors == ["503 http://127.0.0.1:8190/test-submit"], errors
     errors.clear()
 
@@ -180,4 +214,25 @@ with sync_playwright() as p:
     page.wait_for_load_state()
     assert not page.locator("estu-isys").count()
     print("PASS: hata, yeniden deneme, eksik yapılandırma", flush=True)
+
+    # Install code generator: presets, the unit list and the live preview.
+    page.goto(BASE + "/kurulum.html")
+    code = page.locator("#code")
+    expect(code).to_contain_text('data-birim="5"')
+    expect(code).to_contain_text('data-site="Mühendislik Fakültesi"')
+    expect(page.locator("[name=birim] option")).to_have_count(22)
+    page.locator("#preset").select_option("oidb")
+    expect(code).to_contain_text('data-birim="17"')
+    expect(code).to_contain_text("kvkk-2")
+    w.locator("#open").click()
+    expect(w.locator("[name=BirimID]")).to_have_value("17")
+    expect(w.locator("a", has_text="KVKK aydınlatma metni")).to_have_attribute(
+        "href", "https://oidb.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-2")
+    page.keyboard.press("Escape")
+    page.locator("[name=site]").fill('Deneme "birim"')
+    expect(page.locator("#preset")).to_have_value("")
+    expect(code).to_contain_text('data-site="Deneme &quot;birim&quot;"')
+    page.screenshot(path=out/"kurulum.png", full_page=True)
+    assert not errors, errors
+    print("PASS: kurulum kodu", flush=True)
     browser.close()

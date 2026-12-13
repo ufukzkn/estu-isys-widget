@@ -1,33 +1,45 @@
 # ESTÜ İŞYS Widget
 
-[İŞYS](https://isys.eskisehir.edu.tr/Home/Index)'deki beş talep formunu (Bilgi Talebi, İstek, Memnuniyet, Öneri, Şikayet) ESTÜ sitelerinin köşesinde tek bir form olarak açan widget. Tek dosya, bağımlılık yok.
+[İŞYS](https://isys.eskisehir.edu.tr/Home/Index)'deki beş talep formunu (Bilgi Talebi, İstek, Memnuniyet, Öneri, Şikayet) tek forma toplayan ve talep sorgulamayı da içeren, ESTÜ sitelerinin köşesinde açılan widget. Yönetici girişi dışındaki İŞYS işlevlerini kapsar. Tek dosya, bağımlılık yok.
 
 ## Kurulum
 
 ```html
-<script defer src="/widget.js" data-endpoint="/api/talep" data-site="Mühendislik Fakültesi"></script>
+<script defer src="https://…/widget.js" data-endpoint="https://…/api/talep"
+        data-site="Mühendislik Fakültesi" data-birim="5"></script>
 ```
+
+Her birim kendi kodunu [kurulum sayfasından](http://127.0.0.1:8190/kurulum.html) alır: hazır ayarı seçer ya da bilgileri girer, kodu kopyalar, sitesinin şablonuna `</body>` öncesine ekler. Sayfa aynı ayarlarla çalışan bir önizleme de gösterir.
 
 | Nitelik | Gerekli | Açıklama |
 | --- | --- | --- |
 | `data-endpoint` | Evet | Talebin gönderileceği adres. Yoksa widget yüklenmez ve konsola hata yazar. |
 | `data-site` | Hayır | Talebin geldiği birimin adı. Yoksa alan adı kullanılır. |
+| `data-birim` | Hayır | Formda önceden seçili gelecek İŞYS birimi (`BirimID`). Kullanıcı değiştirebilir. |
 | `data-bottom` | Hayır | Düğmenin alttan uzaklığı, piksel. Varsayılan 24. UserWay düğmesi olan [ana sitede](https://www.eskisehir.edu.tr/) 88 gibi bir değer gerekir. |
 | `data-options` | Hayır | Birim, Konu ve Kullanıcı tipi listelerini bir JSON adresinden okur. Biçim, `widget.js` içindeki `choices` nesnesiyle aynı. Okunamazsa yerleşik listeler kullanılır. |
 | `data-kvkk` | Hayır | KVKK aydınlatma metni. Varsayılan [ESTÜ KVKK sayfası](https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk). |
-| `data-track` | Hayır | Talep sorgulama sayfası. Varsayılan [İŞYS Talep Sorgula](https://isys.eskisehir.edu.tr/Home/TalepSorgu/). |
 
 ## Akış
 
-1. **Talebiniz:** talep türü (beş kategori, düğme olarak), Birim, Konu, Açıklama, isteğe bağlı dosya.
+Panelde iki sekme var: **Yeni talep** ve **Talep sorgula**.
+
+1. **Talebiniz:** talep türü (beş kategori, düğme olarak), Birim (sitenin birimi seçili gelir), Konu, Açıklama, isteğe bağlı dosya.
 2. **İletişim bilgileri:** ilk adımın özeti, Kullanıcı tipi, Ad, Soyad, E-posta, Telefon ve KVKK bağlantısı.
-3. **Sonuç:** talep numarası, kopyala düğmesi ve Talep Sorgula bağlantısı.
+3. **Sonuç:** talep numarası, Kopyala ve Durumu sorgula düğmeleri, numarayla istenildiği zaman sorgulama yapılabileceği notu.
+
+**Talep sorgula** sekmesi İŞYS'deki gibi yalnızca talep numarası ister ve durum, tür, birim, konu, tarih ile varsa yanıtı gösterir. Son gönderilen numara tarayıcıda (`localStorage`) saklanır ve sekme açıldığında hazır gelir.
 
 Hatalı alana odaklanılır ve Türkçe bir mesaj gösterilir. Telefon yazılırken `0 532 123 45 67` biçimine getirilir, gönderilirken yalnızca rakamlar (`05321234567`) iletilir. Panel kapatılıp açıldığında taslak, süren gönderim ve sonuç korunur.
 
 ## Gönderilen veri
 
-Widget `data-endpoint` adresine `multipart/form-data` POST yapar ve `{"id": "..."}` biçiminde JSON yanıt bekler. Alan adları İŞYS formlarıyla aynıdır: `type`, `BirimID`, `KonuID`, `Aciklama`, `dosyaurl`, `KullaniciTipiID`, `TalepKisiAdi`, `TalepKisiSoyadi`, `TalepKisiEposta`, `TalepKisiTelefon`.
+Widget iki istek yapar:
+
+* **Gönderim:** `data-endpoint` adresine `multipart/form-data` POST; yanıt `{"id": "..."}`.
+* **Sorgulama:** `data-endpoint/<talep no>` adresine GET; bulunamazsa 404, bulunursa `{"id", "durum", "type", "BirimID", "KonuID", "tarih", "yanit"}`. `tarih` ISO 8601, `yanit` yoksa `null`.
+
+Gönderimde alan adları İŞYS formlarıyla aynıdır: `type`, `BirimID`, `KonuID`, `Aciklama`, `dosyaurl`, `KullaniciTipiID`, `TalepKisiAdi`, `TalepKisiSoyadi`, `TalepKisiEposta`, `TalepKisiTelefon`.
 
 Bunlara ek olarak şu alanlar gönderilir:
 
@@ -50,11 +62,13 @@ python snapshot.py
 python serve.py
 ```
 
-Ardından [örnek sayfaları açın](http://127.0.0.1:8190/). `serve.py`, `/api/talep` adresinde İŞYS API'sinin yerini tutar: talebe rastgele bir numara verir, gelen alanları terminale yazar, hiçbir şeyi saklamaz veya üniversiteye iletmez.
+Ardından [örnek sayfaları açın](http://127.0.0.1:8190/). `serve.py`, `/api/talep` adresinde İŞYS API'sinin yerini tutar: talebe rastgele bir numara verir, gelen alanları terminale yazar ve sorgulama için yalnızca tür, birim, konu ve tarihi bellekte tutar. Sunucu kapanınca kayıtlar silinir; hiçbir şey üniversiteye iletilmez.
 
 `demo/` altında 13 Aralık 2026'da alınan beş birim sitesinin ana sayfası ve üçer duyurusu bulunur: [Bilgisayar Mühendisliği](https://ceng.eskisehir.edu.tr/), [Mühendislik Fakültesi](https://mf.eskisehir.edu.tr/), [Uluslararası İlişkiler Birimi](https://uib.eskisehir.edu.tr/), [Öğrenci İşleri Daire Başkanlığı](https://oidb.eskisehir.edu.tr/), [Yabancı Diller Yüksekokulu](https://ydyo.eskisehir.edu.tr/). İçerik ve markalar ilgili hak sahiplerine aittir. İlk `snapshot.py` çalıştırması görsel, stil ve betikleri `assets/` altına indirir. Analitik betikleri ve iframe'ler çıkarılır. `python snapshot.py --refresh oidb ydyo` seçilen birimleri güncel içerikle yeniler.
 
 Bu beş birim sitesinde UserWay erişilebilirlik betiği bulunmuyor; yalnızca ana sitede var. Kopyalar da bu yüzden UserWay içermez.
+
+Örnek sayfalardaki ön seçili birimler: Bilgisayar Mühendisliği ve Mühendislik Fakültesi için Mühendislik Fakültesi (5), ÖİDB için Genel Sekreterlik / Daire Başkanlığı (17), UİB ve YDYO için Birimler / Bölümler / Koordinatörlükler / Ofisler (18). İŞYS listesinde bu birimlerin kendi adı olmadığından son üçü tahmindir ve kurumla doğrulanmalıdır. ÖİDB ve YDYO kendi KVKK sayfalarını kullanır.
 
 ## Kontrol
 
@@ -66,4 +80,4 @@ python -m playwright install chromium
 python check.py
 ```
 
-Tüm örnek sayfalarda açma, Escape ile kapatma, odağın düğmeye dönmesi ve yatay taşma; mobilde zorunlu alanlar, e-posta, telefon ve dosya boyutu doğrulaması, geri gitme, taslağın korunması, yerel API'ye gönderim ve gönderilen alanlar; başarısız gönderimden sonra yeniden deneme sınanır. Ekran görüntüleri `output/playwright/` altına yazılır.
+Tüm örnek sayfalarda açma, Escape ile kapatma, odağın düğmeye dönmesi ve yatay taşma; mobilde zorunlu alanlar, e-posta, telefon ve dosya boyutu doğrulaması, geri gitme, taslağın korunması, yerel API'ye gönderim ve gönderilen alanlar; ön seçili birim; talep sorgulama (bulunan, bulunamayan, yanıtlı); başarısız gönderimden sonra yeniden deneme; kurulum sayfasındaki hazır ayarlar, kod ve önizleme sınanır. Ekran görüntüleri `output/playwright/` altına yazılır.
