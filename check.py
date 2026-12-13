@@ -22,7 +22,7 @@ with sync_playwright() as p:
         links = card.locator("a").evaluate_all("links => links.map(a => a.href)")
         assert len(links) == 4
         assert links[2:] == [url + "?widget=chat" for url in links[:2]]
-        assert links[0].endswith("duyuru-1.html") and links[1].endswith("duyuru-2.html")
+        assert links[0].endswith("/index.html") and links[1].endswith("/duyuru-1.html")
     for file in Path("demo").glob("*/*.html"):
         home = file.stem=="index"
         page.set_viewport_size(dict(width=1366 if home else 360,height=768))
