@@ -84,10 +84,12 @@ class Demo(SimpleHTTPRequestHandler):
         form = BytesParser(policy=HTTP).parsebytes(head + body)
         if not form.is_multipart():
             return self.send_error(400)
-        fields = {}
+        fields, files = {}, {}
         for part in form.iter_parts():
             name = part.get_param("name", header="content-disposition")
             filename = part.get_filename()
+            if filename:
+                files[name] = filename
             fields[name] = f"[dosya: {filename}]" if filename else \
                 part.get_payload(decode=True).decode("utf-8", "replace").strip()
         talep_id = secrets.token_hex(4).upper()
@@ -95,6 +97,7 @@ class Demo(SimpleHTTPRequestHandler):
         talepler[talep_id] = {
             "id": talep_id, "durum": "Alındı", "type": fields.get("type"),
             "BirimID": fields.get("BirimID"), "KonuID": fields.get("KonuID"),
+            "aciklama": fields.get("Aciklama"), "dosya": files.get("dosyaurl"),
             "tarih": datetime.now(timezone.utc).isoformat(timespec="seconds"), "yanit": None,
         }
         print(f"\nTalep {talep_id}", flush=True)

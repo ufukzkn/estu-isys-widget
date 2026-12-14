@@ -16,14 +16,14 @@
   .how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0;padding:0;list-style:none;counter-reset:step}
   .how li{counter-increment:step;font-size:14px;color:#3b4760}
   .how li::before{content:counter(step);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#faeef1;color:#a61938;font-weight:700;font-size:13px;margin-bottom:8px}
-  .view{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-  .switch{display:inline-flex;padding:4px;background:#eef0f4;border-radius:12px}
-  .switch label{position:relative}
-  .switch input{position:absolute;opacity:0;inset:0;margin:0}
-  .switch span{display:block;padding:8px 18px;border-radius:9px;font-weight:600;font-size:15px;color:#54617a;cursor:pointer}
-  .switch input:checked+span{background:white;color:#18233b;box-shadow:0 1px 4px #14223920}
-  .switch input:focus-visible+span{outline:3px solid #2973c3;outline-offset:2px}
-  .view p{flex:1;min-width:240px;font-size:14px}
+  .view label{display:flex;align-items:flex-start;gap:12px;cursor:pointer}
+  .view input{appearance:none;flex:none;width:42px;height:24px;margin:1px 0 0;border-radius:999px;background:#d5dae3;position:relative;cursor:pointer;transition:background 120ms}
+  .view input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 3px #14223940;transition:transform 120ms}
+  .view input:checked{background:#a61938}
+  .view input:checked::after{transform:translateX(18px)}
+  .view input:focus-visible{outline:3px solid #2973c3;outline-offset:2px}
+  .view b{display:block;font-size:15px}
+  .view span{font-size:14px;color:#54617a}
   .units{display:grid;gap:12px;margin-top:22px}
   .unit header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
   .unit header a{font-size:13px;white-space:nowrap;text-decoration:none}
@@ -47,18 +47,14 @@
 
 <section class="panel" aria-label="Nasıl denenir">
   <ol class="how">
-    <li>Aşağıdan görünümü seçip bir birimin sayfasını açın.</li>
+    <li>Aşağıdan bir birimin sayfasını açın.</li>
     <li>Sağ alttaki bordo düğmeyle talebi doldurup gönderin. Talep bu bilgisayardaki sunucuya gider ve terminalde görünür.</li>
     <li>Verilen numarayı <b>Talep sorgula</b> sekmesinde sorgulayın. Sol alttaki <b>← Örnekler</b> bu sayfaya döner; bu düğme yalnızca örneklerde vardır.</li>
   </ol>
 </section>
 
-<section class="panel view" aria-label="Görünüm">
-  <div class="switch" role="radiogroup" aria-label="Görünüm">
-    <label><input type="radio" name="gorunum" value="" checked><span>Form</span></label>
-    <label><input type="radio" name="gorunum" value="sohbet"><span>Sohbet</span></label>
-  </div>
-  <p id="view-text"></p>
+<section class="panel view">
+  <label><input type="checkbox" id="chat"><span><b>Alternatif görünüm (sohbet tipi)</b>Aynı form, alanlar dört kısa soruyla sorulur ve cevaplar sohbet baloncuğu olarak kalır. Gönderilen veri aynıdır. Kapalıyken klasik iki adımlı form açılır.</span></label>
 </section>
 
 <div class="units">
@@ -115,21 +111,14 @@
 <footer>Widget her sayfada aynıdır. Talep, gönderildiği sayfanın adresini de taşır; duyuru sayfası bunu bir iç sayfada denemek için var. Her birim kendi sitesine ekleyeceği kodu <a href="/kurulum.html">kurulum sayfasından</a> alır.</footer>
 
 <script>
-  const texts = {
-    '': '<b>Form:</b> talep iki adımda doldurulur. Önce talep, sonra iletişim bilgileri.',
-    sohbet: '<b>Sohbet:</b> aynı alanlar dört kısa soruyla sorulur, cevaplar baloncuk olarak kalır. Gönderilen veri formla aynıdır.',
-  };
-  const links = [...document.querySelectorAll('.page')];
-  function apply(view) {
-    document.getElementById('view-text').innerHTML = texts[view];
-    for (const link of links) link.search = view ? '?gorunum=' + view : '';
-    history.replaceState(null, '', view ? '?gorunum=' + view : location.pathname);
+  const toggle = document.getElementById('chat'), links = [...document.querySelectorAll('.page')];
+  function apply() {
+    const query = toggle.checked ? '?gorunum=sohbet' : '';
+    for (const link of links) link.search = query;
+    history.replaceState(null, '', query || location.pathname);
   }
-  const initial = new URLSearchParams(location.search).get('gorunum') === 'sohbet' ? 'sohbet' : '';
-  for (const input of document.querySelectorAll('[name=gorunum]')) {
-    input.checked = input.value === initial;
-    input.onchange = () => apply(input.value);
-  }
-  apply(initial);
+  toggle.checked = new URLSearchParams(location.search).get('gorunum') === 'sohbet';
+  toggle.onchange = apply;
+  apply();
 </script>
 </html>

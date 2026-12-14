@@ -16,7 +16,7 @@ Her birim kendi kodunu [kurulum sayfasından](http://127.0.0.1:8190/kurulum.html
 | `data-endpoint` | Evet | Talebin gönderileceği adres. Yoksa widget yüklenmez ve konsola hata yazar. |
 | `data-site` | Hayır | Talebin geldiği birimin adı. Yoksa alan adı kullanılır. |
 | `data-birim` | Hayır | Formda önceden seçili gelecek İŞYS birimi (`BirimID`). Kullanıcı değiştirebilir. |
-| `data-bottom` | Hayır | Düğmenin alttan uzaklığı, piksel. Varsayılan 24. UserWay düğmesi olan [ana sitede](https://www.eskisehir.edu.tr/) 88 gibi bir değer gerekir. |
+| `data-bottom` | Hayır | Düğmenin alttan uzaklığı, piksel. Varsayılan 24. Sayfada UserWay düğmesi varsa bu değer yerine UserWay'e göre yerleşilir (aşağıya bakın); 88, UserWay yüklenemezse kullanılan yedektir. |
 | `data-options` | Hayır | Birim, Konu ve Kullanıcı tipi listelerini bir JSON adresinden okur. Biçim, `widget.js` içindeki `choices` nesnesiyle aynı. Okunamazsa yerleşik listeler kullanılır. |
 | `data-gorunum` | Hayır | `sohbet` yazılırsa aynı form sohbet görünümünde açılır (aşağıya bakın). Yoksa klasik form. |
 | `data-kvkk` | Hayır | KVKK aydınlatma metni. Varsayılan [ESTÜ KVKK sayfası](https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk). |
@@ -33,14 +33,16 @@ Panelde iki sekme var: **Yeni talep** ve **Talep sorgula**.
 
 **Sohbet görünümü** (`data-gorunum="sohbet"`) aynı alanları, aynı doğrulamayı ve aynı gönderimi kullanır. Tek fark sunuştur: ilk adım dört kısa soruya bölünür (talep türü, birim ve konu, açıklama, iletişim bilgileri). Verilen cevaplar üstte sohbet baloncukları olarak kalır. Gerçek bir sohbet ya da bot yoktur.
 
-Hatalı alana odaklanılır ve Türkçe bir mesaj gösterilir. Telefon yazılırken `0 532 123 45 67` biçimine getirilir, gönderilirken yalnızca rakamlar (`05321234567`) iletilir. Panel kapatılıp açıldığında taslak, süren gönderim ve sonuç korunur.
+**UserWay ile uyum:** Sayfada UserWay'in yuvarlak düğmesi varsa (ESTÜ ana sitesi), widget düğmesi onun boyutunu ve rengini alır, aynı iç beyaz halkayla tam üstüne ortalanır ve 12 piksel yukarıda durur. UserWay sayfadan sonra yüklendiği için widget onu bir süre arar ve pencere boyutu değişince yeniden hizalanır. UserWay yoksa bordo düğme `data-bottom` ile durur.
+
+Hatalı alana odaklanılır ve Türkçe bir mesaj gösterilir. Telefon yazılırken `0 532 123 45 67` biçimine getirilir, gönderilirken yalnızca rakamlar (`05321234567`) iletilir. `+90`, `0090` veya `90` ile yazılan numaralar alandan çıkınca aynı biçime çevrilir. 11'den fazla rakam silinmez, ekranda kalır ve hata gösterilir. Panel kapatılıp açıldığında taslak, süren gönderim ve sonuç korunur.
 
 ## Gönderilen veri
 
 Widget iki istek yapar:
 
 * **Gönderim:** `data-endpoint` adresine `multipart/form-data` POST; yanıt `{"id": "..."}`.
-* **Sorgulama:** `data-endpoint/<talep no>` adresine GET; bulunamazsa 404, bulunursa `{"id", "durum", "type", "BirimID", "KonuID", "tarih", "yanit"}`. `tarih` ISO 8601, `yanit` yoksa `null`.
+* **Sorgulama:** `data-endpoint/<talep no>` adresine GET; bulunamazsa 404, bulunursa `{"id", "durum", "type", "BirimID", "KonuID", "tarih", "yanit", "aciklama", "dosya"}`. `tarih` ISO 8601; `yanit` ve `dosya` (ek dosyanın adı) yoksa `null`. Açıklama ve ek adı, sonuçtaki kapalı **Talep içeriğini göster** bölümünde görünür. Numarayı bilen herkes sorgulayabildiği için ad, e-posta ve telefon bu yanıta konmaz.
 
 Gönderimde alan adları İŞYS formlarıyla aynıdır: `type`, `BirimID`, `KonuID`, `Aciklama`, `dosyaurl`, `KullaniciTipiID`, `TalepKisiAdi`, `TalepKisiSoyadi`, `TalepKisiEposta`, `TalepKisiTelefon`.
 
@@ -65,7 +67,7 @@ python snapshot.py
 python serve.py
 ```
 
-Ardından [örnek sayfaları açın](http://127.0.0.1:8190/). `serve.py`, `/api/talep` adresinde İŞYS API'sinin yerini tutar: talebe rastgele bir numara verir, gelen alanları terminale yazar ve sorgulama için yalnızca tür, birim, konu ve tarihi bellekte tutar. Sunucu kapanınca kayıtlar silinir; hiçbir şey üniversiteye iletilmez. Bir demo sayfası `?gorunum=sohbet` ile açılırsa sunucu widget etiketine `data-gorunum="sohbet"` ekler ve sayfanın kendi demo bağlantılarına aynı parametreyi taşır. Örnek sayfalar listesindeki Form/Sohbet seçimi bağlantıları buna göre değiştirir. Sunucu her demo sayfasına ayrıca `demo/nav.js` ekler: sol altta listeye dönüş ve Form/Sohbet geçişi. Bu düğmeler yalnızca yerel örneklerde vardır, widget'ın parçası değildir.
+Ardından [örnek sayfaları açın](http://127.0.0.1:8190/). `serve.py`, `/api/talep` adresinde İŞYS API'sinin yerini tutar: talebe rastgele bir numara verir, gelen alanları terminale yazar ve sorgulama için yalnızca tür, birim, konu, tarih, açıklama ve ek adını bellekte tutar; iletişim bilgilerini saklamaz. Sunucu kapanınca kayıtlar silinir; hiçbir şey üniversiteye iletilmez. Bir demo sayfası `?gorunum=sohbet` ile açılırsa sunucu widget etiketine `data-gorunum="sohbet"` ekler ve sayfanın kendi demo bağlantılarına aynı parametreyi taşır. Örnek sayfalar listesindeki **Alternatif görünüm (sohbet tipi)** anahtarı bağlantıları buna göre değiştirir. Sunucu her demo sayfasına ayrıca `demo/nav.js` ekler: sol altta listeye dönen **← Örnekler** düğmesi. Bu düğmeler yalnızca yerel örneklerde vardır, widget'ın parçası değildir.
 
 `demo/` altında [ESTÜ ana sitesinin](https://www.eskisehir.edu.tr/) (14 Aralık 2026) ve 13 Aralık 2026'da alınan beş birim sitesinin ana sayfası ve üçer duyurusu bulunur: [Bilgisayar Mühendisliği](https://ceng.eskisehir.edu.tr/), [Mühendislik Fakültesi](https://mf.eskisehir.edu.tr/), [Uluslararası İlişkiler Birimi](https://uib.eskisehir.edu.tr/), [Öğrenci İşleri Daire Başkanlığı](https://oidb.eskisehir.edu.tr/), [Yabancı Diller Yüksekokulu](https://ydyo.eskisehir.edu.tr/). İçerik ve markalar ilgili hak sahiplerine aittir. İlk `snapshot.py` çalıştırması görsel, stil ve betikleri `assets/` altına indirir. Analitik betikleri ve iframe'ler çıkarılır. `python snapshot.py --refresh oidb ydyo` seçilen birimleri güncel içerikle yeniler.
 

@@ -67,11 +67,19 @@
     };
   }
 
-  // Reads "0 532 123 45 67", "+90 532 1234567" or "5321234567" as 05321234567.
+  // Reads "0 532 123 45 67", "+90 532 1234567", "0090 532…" or "5321234567" as 05321234567.
+  const international = value => /^\s*(\+|00)/.test(value);
   function phoneDigits(value) {
-    const digits = value.replace(/\D/g, '').replace(/^(00)?90(?=\d{10}$)/, '');
-    return digits && !digits.startsWith('0') ? '0' + digits : digits;
+    let digits = value.replace(/\D/g, '');
+    if (international(value)) digits = digits.replace(/^0*90/, '0');
+    else if (/^90\d{10}$/.test(digits)) digits = '0' + digits.slice(2);
+    // 90 without a plus is a country code being typed, not a number missing its 0.
+    else if (digits && !/^[09]/.test(digits)) digits = '0' + digits;
+    return digits;
   }
+  // 0 532 123 45 67; extra digits stay visible instead of being dropped.
+  const phoneText = digits => [digits.slice(0, 1), digits.slice(1, 4), digits.slice(4, 7),
+    digits.slice(7, 9), digits.slice(9, 11), digits.slice(11)].filter(Boolean).join(' ');
 
   function pageUrl() {
     for (const href of [document.querySelector('link[rel=canonical]')?.href, location.href]) {
@@ -140,7 +148,8 @@
     button:hover{filter:brightness(.92)}
     :focus-visible{outline:3px solid #2973c3;outline-offset:2px}
     a{color:var(--accent)}
-    #open{position:fixed;z-index:2147483600;right:max(20px,env(safe-area-inset-right));bottom:min(calc(${offset}px + env(safe-area-inset-bottom)),70dvh);width:56px;height:56px;display:grid;place-items:center;border-radius:50%;color:white;background:var(--accent);box-shadow:0 5px 19px #35132545;border:2px solid #fff;padding:0}
+    #open{position:fixed;z-index:2147483600;right:var(--right,max(20px,env(safe-area-inset-right)));bottom:var(--bottom,min(calc(${offset}px + env(safe-area-inset-bottom)),70dvh));width:var(--size,56px);height:var(--size,56px);display:grid;place-items:center;border-radius:50%;color:white;background:var(--accent);box-shadow:0 5px 19px #35132545;border:2px solid #fff;padding:0}
+    :host([data-userway]) #open{background:var(--button);border:0;box-shadow:inset 0 0 0 4px var(--button),inset 0 0 0 6.5px #fff}
     dialog{font:inherit;color:inherit;position:fixed;margin:auto 18px 18px auto;border:0;padding:0;border-radius:22px;width:min(420px,calc(100vw - 36px));max-width:none;max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;box-shadow:0 18px 65px #14223940;background:white}
     dialog::backdrop{background:#12244136}
     @media (prefers-reduced-motion:no-preference){
@@ -189,6 +198,10 @@
     dt{color:#516076;font-size:13px}
     dd{margin:0;overflow-wrap:anywhere}
     #status-durum{font-weight:700;color:var(--accent)}
+    details{margin-top:10px;padding:0 14px;border:1px solid #e3e7ee;border-radius:12px;font-size:14px}
+    summary{cursor:pointer;padding:11px 0;font-weight:600;color:var(--accent)}
+    details p{color:#192439;white-space:pre-line;font-size:14px}
+    #status-dosya{color:#516076;font-size:13px}
     .chat header{background:var(--accent);color:white}
     .chat small{color:#fce5ea}
     .chat #close{background:#ffffff26;color:white}
@@ -197,7 +210,7 @@
     .bubble{width:fit-content;max-width:88%;color:#192439;background:#eaf0f7;padding:9px 13px;border-radius:14px 14px 14px 4px;font-size:14px;font-weight:400;margin-bottom:10px}
     .reply{width:fit-content;max-width:88%;margin-left:auto;color:#721029;background:#fae7eb;padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:14px;white-space:pre-line}
     #history:empty{display:none}
-    @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}header{padding:12px 16px 10px}.tabs{margin:0 16px}label{margin-bottom:9px}textarea{min-height:70px}#open{right:14px;width:50px;height:50px}}
+    @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}header{padding:12px 16px 10px}.tabs{margin:0 16px}label{margin-bottom:9px}textarea{min-height:70px}#open{right:var(--right,14px);width:var(--size,50px);height:var(--size,50px)}}
     </style>
     <button id="open" aria-label="İstek, öneri veya şikayet gönder" aria-haspopup="dialog" title="İstek, öneri veya şikayet gönder">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z"/><path d="M8 9h8M8 13h5"/></svg>
@@ -234,6 +247,11 @@ ${sections}
           <dt>Tarih</dt><dd id="status-tarih"></dd>
           <dt id="status-yanit-label">Yanıt</dt><dd id="status-yanit"></dd>
         </dl>
+        <details id="detail" hidden>
+          <summary>Talep içeriğini göster</summary>
+          <p id="status-aciklama"></p>
+          <p id="status-dosya"></p>
+        </details>
       </div>
       </main>
     </dialog>`;
@@ -334,6 +352,33 @@ ${sections}
     }
 
     $('#brand').textContent = 'İŞYS · ' + site;
+
+    // ESTÜ's main site loads UserWay, whose round button sits bottom right. While it is on the
+    // page, the widget button takes its size and colour and stands centred right above it.
+    function followUserWay() {
+      const [button, box] = [...document.querySelectorAll('.userway_buttons_wrapper *')]
+        .map(element => [element, element.getBoundingClientRect()])
+        .filter(([element, r]) => r.width > 30 && Math.abs(r.width - r.height) < 1 &&
+          getComputedStyle(element).backgroundColor !== 'rgba(0, 0, 0, 0)')
+        .sort((a, b) => a[1].width - b[1].width)[0] ?? [];
+      host.toggleAttribute('data-userway', Boolean(button));
+      if (!button) {
+        for (const name of ['--size', '--right', '--bottom', '--button']) host.style.removeProperty(name);
+        return false;
+      }
+      const {clientWidth, clientHeight} = document.documentElement;
+      host.style.setProperty('--size', box.width + 'px');
+      host.style.setProperty('--right', clientWidth - box.right + 'px');
+      host.style.setProperty('--bottom', clientHeight - box.top + 12 + 'px');
+      host.style.setProperty('--button', getComputedStyle(button).backgroundColor);
+      return true;
+    }
+    // UserWay loads after the page, so look for it for a while, then follow resizes.
+    let tries = 0;
+    const search = setInterval(() => {
+      if (followUserWay() || ++tries > 40) clearInterval(search);
+    }, 500);
+    addEventListener('resize', () => followUserWay());
     root.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
     $('#open').onclick = () => {
       context = {site, pageUrl: pageUrl(), pageTitle: document.title};
@@ -367,14 +412,17 @@ ${sections}
     };
 
     phone.oninput = () => {
-      const digits = phoneDigits(phone.value);
-      // Reformat only while typing at the end, so editing the middle never moves the caret.
-      if (phone.selectionStart === phone.value.length) {
-        phone.value = [digits.slice(0, 1), digits.slice(1, 4), digits.slice(4, 7),
-          digits.slice(7, 9), digits.slice(9, 11)].filter(Boolean).join(' ');
+      // Reformat only while typing at the end, so editing the middle never moves the caret,
+      // and leave +90 / 0090 alone until the field is left.
+      if (phone.selectionStart === phone.value.length && !international(phone.value)) {
+        phone.value = phoneText(phoneDigits(phone.value));
       }
+      const digits = phoneDigits(phone.value);
       phone.setCustomValidity(digits && digits.length !== 11
         ? 'Numara 0 ile birlikte 11 rakam olmalı. Örnek: 0 532 123 45 67' : '');
+    };
+    phone.onchange = () => {
+      if (phone.value.trim()) phone.value = phoneText(phoneDigits(phone.value));
     };
     fields.dosyaurl.onchange = e => e.target.setCustomValidity(
       e.target.files[0]?.size > 5 * 1024 * 1024 ? 'Dosya en fazla 5 MB olabilir.' : '');
@@ -428,7 +476,7 @@ ${sections}
       ticket.value = ticket.value.trim();
       if (!ticket.validity.valid) return showError(ticket, $('#lookup-error'));
       $('#query').disabled = true;
-      $('#status').hidden = true;
+      $('#status').hidden = $('#detail').hidden = true;
       clearError();
       try {
         const response = await fetch(`${endpoint}/${encodeURIComponent(ticket.value)}`,
@@ -448,6 +496,12 @@ ${sections}
         $('#status-yanit').textContent = talep.yanit || '';
         $('#status-yanit').hidden = $('#status-yanit-label').hidden = !talep.yanit;
         $('#status').hidden = false;
+        // Only the request itself; contact details are never shown to whoever holds the number.
+        $('#status-aciklama').textContent = talep.aciklama || '';
+        $('#status-dosya').textContent = talep.dosya ? 'Ek: ' + talep.dosya : '';
+        $('#status-dosya').hidden = !talep.dosya;
+        $('#detail').open = false;
+        $('#detail').hidden = !talep.aciklama;
       } catch {
         $('#lookup-error').textContent = 'Sorgulama yapılamadı. Biraz sonra tekrar deneyin.';
       } finally {

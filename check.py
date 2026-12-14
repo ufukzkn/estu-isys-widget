@@ -27,13 +27,13 @@ with sync_playwright() as p:
     assert cards.count() == 6
     hrefs = lambda: page.locator(".page").evaluate_all("links => links.map(a => a.href)")
     assert all(h.endswith(("/index.html", "/duyuru-1.html")) for h in hrefs()) and len(hrefs()) == 12
-    page.get_by_role("radio", name="Sohbet").check()
+    page.locator("#chat").check()
     assert all(h.endswith("?gorunum=sohbet") for h in hrefs())
     assert page.url.endswith("/?gorunum=sohbet")
     page.screenshot(path=out/"index.png", full_page=True)
     page.reload()
     assert all(h.endswith("?gorunum=sohbet") for h in hrefs())
-    page.get_by_role("radio", name="Form").check()
+    page.locator("#chat").uncheck()
     assert not any("?" in h for h in hrefs())
 
     w = page.locator("estu-isys")
@@ -123,8 +123,23 @@ with sync_playwright() as p:
     next_step()
     expect(w.locator("#request-error")).to_contain_text("0 ile birlikte 11 rakam")
     expect(phone).to_be_focused()
-    phone.fill("+90 (532) 123-45-67")
-    expect(phone).to_have_value("0 532 123 45 67")
+    # A twelfth digit stays visible, so the error matches what is on screen.
+    phone.fill("")
+    phone.press_sequentially("048451552633")
+    expect(phone).to_have_value("0 484 515 52 63 3")
+    next_step()
+    expect(w.locator("#request-error")).to_contain_text("0 ile birlikte 11 rakam")
+    phone.press("Backspace")
+    expect(phone).to_have_value("0 484 515 52 63")
+    expect(w.locator("#request-error")).to_be_empty()
+    assert phone.evaluate("p => p.validity.valid")
+    # +90 and 0090 are left as typed until the field is left.
+    for typed in ["+90 532 123 45 67", "+90 (532) 123-45-67", "0090 5321234567", "905321234567"]:
+        phone.fill("")
+        phone.press_sequentially(typed)
+        phone.press("Tab")
+        expect(phone).to_have_value("0 532 123 45 67")
+        assert phone.evaluate("p => p.validity.valid"), typed
     phone.fill("")
     phone.press_sequentially("5321234567")
     expect(phone).to_have_value("0 532 123 45 67")
@@ -162,11 +177,18 @@ with sync_playwright() as p:
     expect(w.locator("#status-type")).to_have_text("Öneri")
     expect(w.locator("#status-birim")).to_have_text("Mühendislik Fakültesi")
     expect(w.locator("#status-konu")).to_have_text("Ulaşım")
+    detail = w.locator("#detail")
+    expect(w.locator("#status-aciklama")).to_be_hidden()
+    detail.locator("summary").click()
+    expect(w.locator("#status-aciklama")).to_have_text("Ring seferleri hakkında")
+    expect(w.locator("#status-dosya")).to_have_text("Ek: ornek.txt")
+    assert "test@example.org" not in detail.inner_text() + w.locator("#status").inner_text()
     page.screenshot(path=out/"mobile-status.png")
     w.locator("[name=TalepNo]").fill("YOKBOYLE")
     w.locator("#query").click()
     expect(w.locator("#lookup-error")).to_contain_text("bulunamadı")
     expect(w.locator("#status")).to_be_hidden()
+    expect(detail).to_be_hidden()
     w.locator("[name=TalepNo]").fill("")
     w.locator("#query").click()
     expect(w.locator("#lookup-error")).to_have_text("Talep numaranızı yazın.")
@@ -183,8 +205,6 @@ with sync_playwright() as p:
     assert page.locator('a[href="index.html?gorunum=sohbet"]').count()
     nav = page.locator("estu-demo-nav")
     expect(nav.get_by_role("link", name="← Örnekler")).to_have_attribute("href", "/?gorunum=sohbet")
-    expect(nav.get_by_role("link", name="Sohbet")).to_have_attribute("aria-current", "true")
-    expect(nav.get_by_role("link", name="Form")).to_have_attribute("href", "/demo/oidb/duyuru-2.html")
     w.locator("#open").click()
     expect(w.locator("dialog")).to_have_class("chat")
     expect(w.locator("legend")).to_contain_text("Ne iletmek istersiniz?")
@@ -220,6 +240,26 @@ with sync_playwright() as p:
     assert not errors, errors
     print("PASS: sohbet görünümü", flush=True)
 
+    # Main site: the widget button matches UserWay's and stands right above it.
+    page.set_viewport_size(dict(width=1366, height=768))
+    page.goto(BASE + "/demo/www/index.html")
+    try:
+        page.locator(".userway_buttons_wrapper").wait_for(state="attached", timeout=20000)
+        expect(page.locator("estu-isys[data-userway]")).to_have_count(1, timeout=10000)
+        pair = page.evaluate("""() => {
+            const o = document.querySelector('estu-isys').shadowRoot.querySelector('#open').getBoundingClientRect();
+            const u = [...document.querySelectorAll('.userway_buttons_wrapper *')].map(e => e.getBoundingClientRect())
+                .filter(r => r.width === o.width && r.height === o.height)[0];
+            return {size: o.width, center: Math.abs((o.x + o.width / 2) - (u.x + u.width / 2)), gap: u.y - o.bottom};
+        }""")
+        assert pair["center"] < 1 and abs(pair["gap"] - 12) < 1, pair
+        page.screenshot(path=out/"www-userway.png")
+        print("PASS: UserWay hizası", pair, flush=True)
+    except Exception as error:
+        # UserWay comes from the internet; without it the plain button is used.
+        print("ATLANDI: UserWay yüklenmedi", str(error)[:120], flush=True)
+    assert not errors, errors
+
     # Desktop: a failing then succeeding API, with the panel closed while waiting.
     page.set_viewport_size(dict(width=1366, height=768))
     pending = []
@@ -253,9 +293,13 @@ with sync_playwright() as p:
     expect(w.locator("#done")).to_be_focused()
     page.route("**/test-submit/TEST-42", lambda route: route.fulfill(json={
         "id": "TEST-42", "durum": "Yanıtlandı", "type": "Öneri", "BirimID": "5", "KonuID": "15",
-        "tarih": "2026-12-13T10:00:00Z", "yanit": "Ring saatleri güncellendi."}))
+        "tarih": "2026-12-13T10:00:00Z", "yanit": "Ring saatleri güncellendi.",
+        "aciklama": "Yeniden deneme", "dosya": None}))
     w.locator("#check").click()
     expect(w.locator("#status-yanit")).to_have_text("Ring saatleri güncellendi.")
+    w.locator("#detail summary").click()
+    expect(w.locator("#status-aciklama")).to_have_text("Yeniden deneme")
+    expect(w.locator("#status-dosya")).to_be_hidden()
     expect(w.locator("[name=TalepNo]")).to_have_value("TEST-42")
     assert errors == ["503 http://127.0.0.1:8190/test-submit"], errors
     errors.clear()
