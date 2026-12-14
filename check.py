@@ -2,15 +2,19 @@
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 import os
+import re
 
 BASE = "http://127.0.0.1:8190"
 out = Path("output/playwright")
 out.mkdir(exist_ok=True, parents=True)
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=os.getenv("CHROME_PATH"))
+    # The server is local, so a system proxy must not sit in between.
+    browser = p.chromium.launch(executable_path=os.getenv("CHROME_PATH"), args=["--no-proxy-server"])
     page = browser.new_page()
     page.set_default_timeout(5500)
+    # The copied pages still load web fonts from the internet, which can be slow.
+    page.set_default_navigation_timeout(30000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("response", lambda r: errors.append(f"{r.status} {r.url}")
@@ -19,12 +23,18 @@ with sync_playwright() as p:
             if r.url.startswith(BASE) and r.failure != "net::ERR_ABORTED" else None)
 
     page.goto(BASE + "/")
-    cards = page.locator("section")
-    assert cards.count() == 5
-    for card in cards.all():
-        links = card.locator("a").evaluate_all("links => links.map(a => a.href)")
-        assert len(links) == 2
-        assert links[0].endswith("/index.html") and links[1].endswith("/duyuru-1.html")
+    cards = page.locator(".unit")
+    assert cards.count() == 6
+    hrefs = lambda: page.locator(".page").evaluate_all("links => links.map(a => a.href)")
+    assert all(h.endswith(("/index.html", "/duyuru-1.html")) for h in hrefs()) and len(hrefs()) == 12
+    page.get_by_role("radio", name="Sohbet").check()
+    assert all(h.endswith("?gorunum=sohbet") for h in hrefs())
+    assert page.url.endswith("/?gorunum=sohbet")
+    page.screenshot(path=out/"index.png", full_page=True)
+    page.reload()
+    assert all(h.endswith("?gorunum=sohbet") for h in hrefs())
+    page.get_by_role("radio", name="Form").check()
+    assert not any("?" in h for h in hrefs())
 
     w = page.locator("estu-isys")
     for file in Path("demo").glob("*/*.html"):
@@ -33,6 +43,7 @@ with sync_playwright() as p:
         page.goto(f"{BASE}/{file.as_posix()}", wait_until="domcontentloaded")
         w.locator("#open").wait_for()
         assert not page.locator('script[src*="access"]').count()
+        expect(page.locator("estu-demo-nav a").first).to_have_attribute("href", "/")
         if home:
             page.wait_for_timeout(950)
             page.screenshot(path=out/(file.parent.name + ".png"), timeout=10000)
@@ -166,6 +177,49 @@ with sync_playwright() as p:
     errors.clear()
     print("PASS: talep sorgulama", flush=True)
 
+    # Chat layout: the same fields asked one by one, answers kept as bubbles.
+    page.goto(BASE + "/demo/oidb/duyuru-2.html?gorunum=sohbet")
+    assert page.locator('a[href="duyuru-1.html?gorunum=sohbet"]').count()
+    assert page.locator('a[href="index.html?gorunum=sohbet"]').count()
+    nav = page.locator("estu-demo-nav")
+    expect(nav.get_by_role("link", name="← Örnekler")).to_have_attribute("href", "/?gorunum=sohbet")
+    expect(nav.get_by_role("link", name="Sohbet")).to_have_attribute("aria-current", "true")
+    expect(nav.get_by_role("link", name="Form")).to_have_attribute("href", "/demo/oidb/duyuru-2.html")
+    w.locator("#open").click()
+    expect(w.locator("dialog")).to_have_class("chat")
+    expect(w.locator("legend")).to_contain_text("Ne iletmek istersiniz?")
+    next_step()
+    expect(w.locator("#request-error")).to_have_text("Bir talep türü seçin.")
+    w.get_by_text("Şikayet", exact=True).click()
+    next_step()
+    expect(w.locator("#title")).to_have_text("Birim ve konu")
+    expect(w.locator("#history .reply")).to_have_text(["Şikayet"])
+    expect(w.locator("[name=BirimID]")).to_have_value("17")
+    w.locator("[name=KonuID]").select_option(label="Temizlik")
+    next_step()
+    w.locator("textarea").fill("Kantin masaları silinmiyor.")
+    next_step()
+    expect(w.locator("#history .reply")).to_have_text(["Şikayet",
+        "Genel Sekreterlik( Hukuk Müşavirliği / Daire Başkanlığı / Döner Sermaye İşletme Müdürülüğü ) · Temizlik",
+        "Kantin masaları silinmiyor."])
+    expect(w.locator("#title")).to_have_text("İletişim bilgileri")
+    page.screenshot(path=out/"mobile-chat.png")
+    w.locator("#back").click()
+    expect(w.locator("textarea")).to_have_value("Kantin masaları silinmiyor.")
+    expect(w.locator("#history .reply")).to_have_count(2)
+    next_step()
+    fill_contact()
+    next_step()
+    expect(w.locator("output")).to_have_text(re.compile(r"^[0-9A-F]{8}$"))
+    w.locator("#check").click()
+    expect(w.locator("#status-type")).to_have_text("Şikayet")
+    w.get_by_role("button", name="Yeni talep").click()
+    expect(w.locator("#history")).to_be_empty()
+    expect(w.locator("#title")).to_have_text("Talep türü")
+    page.keyboard.press("Escape")
+    assert not errors, errors
+    print("PASS: sohbet görünümü", flush=True)
+
     # Desktop: a failing then succeeding API, with the panel closed while waiting.
     page.set_viewport_size(dict(width=1366, height=768))
     pending = []
@@ -229,6 +283,10 @@ with sync_playwright() as p:
     expect(w.locator("a", has_text="KVKK aydınlatma metni")).to_have_attribute(
         "href", "https://oidb.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-2")
     page.keyboard.press("Escape")
+    page.locator("[name=gorunum]").select_option("sohbet")
+    expect(code).to_contain_text('data-gorunum="sohbet"')
+    expect(page.locator("#preset")).to_have_value("oidb")
+    expect(w.locator("dialog")).to_have_class("chat")
     page.locator("[name=site]").fill('Deneme "birim"')
     expect(page.locator("#preset")).to_have_value("")
     expect(code).to_contain_text('data-site="Deneme &quot;birim&quot;"')

@@ -4,40 +4,132 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>İŞYS widget · Örnek sayfalar</title>
 <style>
-  body{background:#f4f5f8;color:#18233b;font:16px/1.5 system-ui;margin:5vh auto;padding:0 5vw;max-width:800px}
-  small{color:#aa1536;font-weight:bold}
-  h1{font-size:clamp(26px,5vw,40px);letter-spacing:-1px;margin:8px 0}
-  p{color:#54617a;margin:0 0 24px}
-  section{background:white;padding:16px 22px;border-radius:16px;margin-bottom:14px;box-shadow:0 3px 14px #19233d09}
-  h2{font-size:18px;margin:0 0 12px}
-  nav{display:flex;gap:8px;flex-wrap:wrap}
-  a{color:#971535;padding:8px 14px;background:#faf0f2;border-radius:9px;text-decoration:none;font-size:15px;font-weight:600}
-  a:hover,a:focus-visible{background:#971535;color:white}
-  p a{padding:0;background:none;font-size:inherit;text-decoration:underline}
-  p a:hover,p a:focus-visible{background:none;color:#971535}
-  @media(max-width:540px){section{padding:16px}}
+  *{box-sizing:border-box}
+  body{background:#f4f5f8;color:#18233b;font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:5vh 5vw 8vh;max-width:860px}
+  small{color:#a61938;font-weight:700;font-size:13px;letter-spacing:.3px}
+  h1{font-size:clamp(28px,5vw,40px);letter-spacing:-1px;line-height:1.15;margin:6px 0 10px}
+  h2{font-size:17px;margin:0}
+  p{color:#54617a;margin:0}
+  a{color:#971535}
+  .lead{font-size:17px;max-width:640px;margin-bottom:26px}
+  .panel{background:white;border-radius:18px;padding:20px 22px;box-shadow:0 3px 14px #19233d0a;margin-bottom:14px}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0;padding:0;list-style:none;counter-reset:step}
+  .how li{counter-increment:step;font-size:14px;color:#3b4760}
+  .how li::before{content:counter(step);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#faeef1;color:#a61938;font-weight:700;font-size:13px;margin-bottom:8px}
+  .view{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .switch{display:inline-flex;padding:4px;background:#eef0f4;border-radius:12px}
+  .switch label{position:relative}
+  .switch input{position:absolute;opacity:0;inset:0;margin:0}
+  .switch span{display:block;padding:8px 18px;border-radius:9px;font-weight:600;font-size:15px;color:#54617a;cursor:pointer}
+  .switch input:checked+span{background:white;color:#18233b;box-shadow:0 1px 4px #14223920}
+  .switch input:focus-visible+span{outline:3px solid #2973c3;outline-offset:2px}
+  .view p{flex:1;min-width:240px;font-size:14px}
+  .units{display:grid;gap:12px;margin-top:22px}
+  .unit header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
+  .unit header a{font-size:13px;white-space:nowrap;text-decoration:none}
+  .unit header a:hover{text-decoration:underline}
+  .unit>p{font-size:13px;margin-bottom:14px}
+  .pages{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .page{display:block;min-width:0;text-decoration:none;color:#18233b;padding:12px 14px;border:1px solid #e6e1e4;border-radius:12px;transition:border-color 120ms,box-shadow 120ms,transform 120ms}
+  .page:hover{border-color:#a61938;box-shadow:0 4px 14px #a6193818;transform:translateY(-1px)}
+  .page:focus-visible{outline:3px solid #2973c3;outline-offset:2px}
+  .page b{display:flex;justify-content:space-between;font-size:15px}
+  .page b::after{content:"→";color:#a61938}
+  .page span{display:block;font-size:13px;color:#6a7690;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  footer{margin-top:26px;font-size:14px;color:#54617a}
+  @media(max-width:600px){.how,.pages{grid-template-columns:1fr}.panel{padding:16px}}
+  @media(prefers-reduced-motion:reduce){.page{transition:none}.page:hover{transform:none}}
 </style>
+
 <small>ESTÜ · İŞYS</small>
-<h1>İŞYS widget’ı</h1>
-<p>Bir sayfa açıp sağ alttaki bordo düğmeye tıklayın. Talepler bu bilgisayardaki sunucuya gider ve terminalde görünür. Her birim kendi sitesine ekleyeceği kodu <a href="/kurulum.html">kurulum sayfasından</a> alır.</p>
-<section>
-  <h2>Bilgisayar Mühendisliği</h2>
-  <nav aria-label="Bilgisayar Mühendisliği"><a href="/demo/ceng/index.html">Ana sayfa</a><a href="/demo/ceng/duyuru-1.html">Duyuru</a></nav>
+<h1>İŞYS widget’ı, örnek sayfalar</h1>
+<p class="lead">ESTÜ ana sitesinin ve beş birim sitesinin kopyalarına widget eklendi. Bir birimin sayfasını açıp sağ alttaki bordo düğmeyle talep gönderebilir, ardından talep numarasıyla durumunu sorgulayabilirsiniz.</p>
+
+<section class="panel" aria-label="Nasıl denenir">
+  <ol class="how">
+    <li>Aşağıdan görünümü seçip bir birimin sayfasını açın.</li>
+    <li>Sağ alttaki bordo düğmeyle talebi doldurup gönderin. Talep bu bilgisayardaki sunucuya gider ve terminalde görünür.</li>
+    <li>Verilen numarayı <b>Talep sorgula</b> sekmesinde sorgulayın. Sol alttaki <b>← Örnekler</b> bu sayfaya döner; bu düğme yalnızca örneklerde vardır.</li>
+  </ol>
 </section>
-<section>
-  <h2>Mühendislik Fakültesi</h2>
-  <nav aria-label="Mühendislik Fakültesi"><a href="/demo/mf/index.html">Ana sayfa</a><a href="/demo/mf/duyuru-1.html">Duyuru</a></nav>
+
+<section class="panel view" aria-label="Görünüm">
+  <div class="switch" role="radiogroup" aria-label="Görünüm">
+    <label><input type="radio" name="gorunum" value="" checked><span>Form</span></label>
+    <label><input type="radio" name="gorunum" value="sohbet"><span>Sohbet</span></label>
+  </div>
+  <p id="view-text"></p>
 </section>
-<section>
-  <h2>Uluslararası İlişkiler Birimi</h2>
-  <nav aria-label="Uluslararası İlişkiler Birimi"><a href="/demo/uib/index.html">Ana sayfa</a><a href="/demo/uib/duyuru-1.html">Duyuru</a></nav>
-</section>
-<section>
-  <h2>Öğrenci İşleri Daire Başkanlığı</h2>
-  <nav aria-label="Öğrenci İşleri Daire Başkanlığı"><a href="/demo/oidb/index.html">Ana sayfa</a><a href="/demo/oidb/duyuru-1.html">Duyuru</a></nav>
-</section>
-<section>
-  <h2>Yabancı Diller Yüksekokulu</h2>
-  <nav aria-label="Yabancı Diller Yüksekokulu"><a href="/demo/ydyo/index.html">Ana sayfa</a><a href="/demo/ydyo/duyuru-1.html">Duyuru</a></nav>
-</section>
+
+<div class="units">
+  <section class="panel unit" aria-labelledby="www">
+    <header><h2 id="www">Eskişehir Teknik Üniversitesi (ana site)</h2><a href="https://www.eskisehir.edu.tr/" target="_blank" rel="noopener">Orijinal site ↗</a></header>
+    <p>UserWay erişilebilirlik düğmesi yalnızca burada var; widget düğmesi onun üstünde durur. Birim seçili gelmez.</p>
+    <nav class="pages" aria-label="Ana site sayfaları">
+      <a class="page" href="/demo/www/index.html"><b>Ana sayfa</b><span>Üniversitenin giriş sayfası</span></a>
+      <a class="page" href="/demo/www/duyuru-1.html"><b>Duyuru sayfası</b><span>Proje Takımları ve Kulüpler Bilgilendirme Paneli</span></a>
+    </nav>
+  </section>
+  <section class="panel unit" aria-labelledby="ceng">
+    <header><h2 id="ceng">Bilgisayar Mühendisliği Bölümü</h2><a href="https://ceng.eskisehir.edu.tr/" target="_blank" rel="noopener">Orijinal site ↗</a></header>
+    <p>Formda seçili gelen birim: Mühendislik Fakültesi</p>
+    <nav class="pages" aria-label="Bilgisayar Mühendisliği sayfaları">
+      <a class="page" href="/demo/ceng/index.html"><b>Ana sayfa</b><span>Bölümün giriş sayfası</span></a>
+      <a class="page" href="/demo/ceng/duyuru-1.html"><b>Duyuru sayfası</b><span>EESTEC LC Carreer Summit</span></a>
+    </nav>
+  </section>
+  <section class="panel unit" aria-labelledby="mf">
+    <header><h2 id="mf">Mühendislik Fakültesi</h2><a href="https://mf.eskisehir.edu.tr/" target="_blank" rel="noopener">Orijinal site ↗</a></header>
+    <p>Formda seçili gelen birim: Mühendislik Fakültesi</p>
+    <nav class="pages" aria-label="Mühendislik Fakültesi sayfaları">
+      <a class="page" href="/demo/mf/index.html"><b>Ana sayfa</b><span>Fakültenin giriş sayfası</span></a>
+      <a class="page" href="/demo/mf/duyuru-1.html"><b>Duyuru sayfası</b><span>2026-2027 Güz Dönemi Ara Sınav Mazeret Sınavları</span></a>
+    </nav>
+  </section>
+  <section class="panel unit" aria-labelledby="uib">
+    <header><h2 id="uib">Uluslararası İlişkiler Birimi</h2><a href="https://uib.eskisehir.edu.tr/" target="_blank" rel="noopener">Orijinal site ↗</a></header>
+    <p>Formda seçili gelen birim: Birimler / Bölümler / Koordinatörlükler / Ofisler</p>
+    <nav class="pages" aria-label="Uluslararası İlişkiler Birimi sayfaları">
+      <a class="page" href="/demo/uib/index.html"><b>Ana sayfa</b><span>Birimin giriş sayfası</span></a>
+      <a class="page" href="/demo/uib/duyuru-1.html"><b>Duyuru sayfası</b><span>Erasmus+ KA131 Personel Ders Verme Hareketliliği</span></a>
+    </nav>
+  </section>
+  <section class="panel unit" aria-labelledby="oidb">
+    <header><h2 id="oidb">Öğrenci İşleri Daire Başkanlığı</h2><a href="https://oidb.eskisehir.edu.tr/" target="_blank" rel="noopener">Orijinal site ↗</a></header>
+    <p>Formda seçili gelen birim: Genel Sekreterlik / Daire Başkanlığı · kendi KVKK sayfası</p>
+    <nav class="pages" aria-label="Öğrenci İşleri Daire Başkanlığı sayfaları">
+      <a class="page" href="/demo/oidb/index.html"><b>Ana sayfa</b><span>Daire başkanlığının giriş sayfası</span></a>
+      <a class="page" href="/demo/oidb/duyuru-1.html"><b>Duyuru sayfası</b><span>Yabancı Uyruklu Öğrencilerimizin Dikkatine</span></a>
+    </nav>
+  </section>
+  <section class="panel unit" aria-labelledby="ydyo">
+    <header><h2 id="ydyo">Yabancı Diller Yüksekokulu</h2><a href="https://ydyo.eskisehir.edu.tr/" target="_blank" rel="noopener">Orijinal site ↗</a></header>
+    <p>Formda seçili gelen birim: Birimler / Bölümler / Koordinatörlükler / Ofisler · kendi KVKK sayfası</p>
+    <nav class="pages" aria-label="Yabancı Diller Yüksekokulu sayfaları">
+      <a class="page" href="/demo/ydyo/index.html"><b>Ana sayfa</b><span>Yüksekokulun giriş sayfası</span></a>
+      <a class="page" href="/demo/ydyo/duyuru-1.html"><b>Duyuru sayfası</b><span>Güz Dönemi Ara Sınavları Hakkında Duyuru</span></a>
+    </nav>
+  </section>
+</div>
+
+<footer>Widget her sayfada aynıdır. Talep, gönderildiği sayfanın adresini de taşır; duyuru sayfası bunu bir iç sayfada denemek için var. Her birim kendi sitesine ekleyeceği kodu <a href="/kurulum.html">kurulum sayfasından</a> alır.</footer>
+
+<script>
+  const texts = {
+    '': '<b>Form:</b> talep iki adımda doldurulur. Önce talep, sonra iletişim bilgileri.',
+    sohbet: '<b>Sohbet:</b> aynı alanlar dört kısa soruyla sorulur, cevaplar baloncuk olarak kalır. Gönderilen veri formla aynıdır.',
+  };
+  const links = [...document.querySelectorAll('.page')];
+  function apply(view) {
+    document.getElementById('view-text').innerHTML = texts[view];
+    for (const link of links) link.search = view ? '?gorunum=' + view : '';
+    history.replaceState(null, '', view ? '?gorunum=' + view : location.pathname);
+  }
+  const initial = new URLSearchParams(location.search).get('gorunum') === 'sohbet' ? 'sohbet' : '';
+  for (const input of document.querySelectorAll('[name=gorunum]')) {
+    input.checked = input.value === initial;
+    input.onchange = () => apply(input.value);
+  }
+  apply(initial);
+</script>
 </html>

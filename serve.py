@@ -4,8 +4,9 @@ from email.parser import BytesParser
 from email.policy import HTTP
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 import json
+import re
 import secrets
 
 API = "/api/talep"
@@ -20,7 +21,6 @@ class Demo(SimpleHTTPRequestHandler):
         body = json.dumps(data, ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -30,7 +30,32 @@ class Demo(SimpleHTTPRequestHandler):
         if path.startswith(API + "/"):
             talep = talepler.get(unquote(path[len(API) + 1:]).strip().upper())
             return self.send_json(200, talep) if talep else self.send_json(404, {})
+        if self.send_demo_page():
+            return
         return super().do_GET()
+
+    def send_demo_page(self):
+        """Serves a copied unit page with demo/nav.js, the way back to the list.
+
+        With ?gorunum=sohbet the widget gets the chat layout, and the query is carried
+        over to the page's own demo links so the layout stays between the unit's pages."""
+        url = urlsplit(self.path)
+        file = Path(self.translate_path(url.path)).resolve()
+        if not (file.suffix == ".html" and file.is_file() and file.is_relative_to(Path.cwd() / "demo")):
+            return False
+        html = file.read_text(encoding="utf-8")
+        head, _, tail = html.rpartition("</body>")
+        html = head + '<script defer src="/demo/nav.js"></script></body>' + tail
+        if parse_qs(url.query).get("gorunum") == ["sohbet"]:
+            html = html.replace('src="/widget.js"', 'data-gorunum="sohbet" src="/widget.js"', 1)
+            html = re.sub(r'href="((?:index|duyuru-\d+)\.html)"', r'href="\1?gorunum=sohbet"', html)
+        body = html.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return True
 
     def send_head(self):
         path = Path(self.translate_path(self.path)).resolve()
@@ -42,6 +67,11 @@ class Demo(SimpleHTTPRequestHandler):
         ):
             return self.send_error(404)
         return super().send_head()
+
+    def end_headers(self):
+        # Yerel denemede widget.js değişince tarayıcı eski kopyayı kullanmasın.
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
 
     def do_POST(self):
         if urlsplit(self.path).path != API:

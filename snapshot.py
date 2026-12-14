@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 manifest = Path("assets.json")
 files = {}
 sites = {
+    "www": "Eskişehir Teknik Üniversitesi",
     "ceng": "Bilgisayar Mühendisliği",
     "mf": "Mühendislik Fakültesi",
     "uib": "Uluslararası İlişkiler Birimi",
@@ -18,6 +19,8 @@ sites = {
 }
 # Per-site widget settings: the İŞYS unit preselected on that site and its own KVKK page.
 widget_attrs = {
+    # The main site loads UserWay, whose button sits bottom right; the widget goes above it.
+    "www": {"data-bottom": "88"},
     "ceng": {"data-birim": "5"},
     "mf": {"data-birim": "5"},
     "uib": {"data-birim": "18"},
@@ -65,7 +68,7 @@ def snapshot(site):
         url = urljoin(base,path)
         doc = home if path=="/" else BeautifulSoup(get(url).decode("utf-8-sig"),"html.parser")
         for tag in doc.select('script, input[type=hidden], iframe'):
-            if tag.name!="script" or any(marker in tag.get("src","") + tag.text for marker in ("googletag", "gtag(", "cdn.userway.org/")): tag.decompose()
+            if tag.name!="script" or any(marker in tag.get("src","") + tag.text for marker in ("googletag", "gtag(") + (() if site=="www" else ("cdn.userway.org/",))): tag.decompose()
         for tag in doc.select("a[href],form[action]"):
             key = "href" if tag.name=="a" else "action"
             if tag[key].startswith(("#","javascript:")): continue

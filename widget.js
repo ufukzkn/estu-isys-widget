@@ -99,6 +99,37 @@
     const site = config.site || location.hostname;
     const offset = Math.max(Number(config.bottom) || 24, 0);
     const star = '<span class="required" aria-hidden="true"> *</span>';
+    // data-gorunum="sohbet": the same fields, asked one at a time as a short conversation.
+    const chat = config.gorunum === 'sohbet';
+    const types = categories.map(label =>
+      `<label><input type="radio" name="type" value="${label}" required><span>${label}</span></label>`).join('');
+    const routing = `
+            <label>Birim${star}<select name="BirimID" required></select></label>
+            <label>Konu${star}<select name="KonuID" required></select></label>`;
+    const message = `
+            <label>Açıklama${star}<textarea name="Aciklama" maxlength="4000" required></textarea></label>
+            <label>Dosya (isteğe bağlı, en fazla 5 MB)<input type="file" name="dosyaurl"></label>`;
+    const contact = `
+            <label>Kullanıcı tipi${star}<select name="KullaniciTipiID" required></select></label>
+            <div class="row"><label>Ad${star}<input name="TalepKisiAdi" autocomplete="given-name" required></label>
+            <label>Soyad${star}<input name="TalepKisiSoyadi" autocomplete="family-name" required></label></div>
+            <label>E-posta${star}<input type="email" name="TalepKisiEposta" autocomplete="email" required></label>
+            <label>Telefon${star}<input type="tel" name="TalepKisiTelefon" autocomplete="tel" inputmode="tel" placeholder="0 532 123 45 67" required></label>
+            <p>Kişisel verileriniz talebinizi yanıtlamak için işlenir. <a href="${kvkkUrl}" target="_blank" rel="noopener">KVKK aydınlatma metni</a></p>`;
+    const questions = ['Ne iletmek istersiniz?', 'Talebiniz hangi birime ve konuya ilişkin?',
+      'Talebinizi kısaca anlatır mısınız?', 'Size dönebilmemiz için iletişim bilgilerinizi ekleyin.'];
+    const sections = chat ? `
+          <div id="history"></div>
+          <section><fieldset class="types"><legend class="bubble">${questions[0]}${star}</legend>${types}</fieldset></section>
+          <section hidden><p class="bubble">${questions[1]}</p>${routing}</section>
+          <section hidden><p class="bubble">${questions[2]}</p>${message}</section>
+          <section hidden><p class="bubble">${questions[3]}</p>${contact}</section>` : `
+          <section>
+            <fieldset class="types"><legend>Talep türü${star}</legend>${types}</fieldset>${routing}${message}
+          </section>
+          <section hidden>
+            <p id="summary"></p>${contact}
+          </section>`;
     root.innerHTML = `
     <style>
     :host{all:initial;font:15px/1.45 system-ui,sans-serif;color:#192439;--accent:#a61938}
@@ -139,7 +170,7 @@
     .types{margin-bottom:12px}
     .types label{position:relative;display:inline-block;margin:0 6px 6px 0}
     .types input{position:absolute;inline-size:1px;block-size:1px;opacity:0;margin:0;padding:0}
-    .types span{display:block;cursor:pointer;padding:8px 12px;border:1px solid #c9a5ad;border-radius:20px;color:#721029;font-weight:600}
+    .types label>span{display:block;cursor:pointer;padding:8px 12px;border:1px solid #c9a5ad;border-radius:20px;color:#721029;font-weight:600}
     .types input:checked + span{background:var(--accent);border-color:var(--accent);color:white}
     .types input:focus-visible + span{outline:3px solid #2973c3;outline-offset:2px}
     #summary{color:#192439;background:#f4f6f9;padding:9px 12px;border-radius:10px}
@@ -158,35 +189,26 @@
     dt{color:#516076;font-size:13px}
     dd{margin:0;overflow-wrap:anywhere}
     #status-durum{font-weight:700;color:var(--accent)}
+    .chat header{background:var(--accent);color:white}
+    .chat small{color:#fce5ea}
+    .chat #close{background:#ffffff26;color:white}
+    .chat #close:focus-visible{outline-color:white}
+    .chat .tabs{margin-top:12px}
+    .bubble{width:fit-content;max-width:88%;color:#192439;background:#eaf0f7;padding:9px 13px;border-radius:14px 14px 14px 4px;font-size:14px;font-weight:400;margin-bottom:10px}
+    .reply{width:fit-content;max-width:88%;margin-left:auto;color:#721029;background:#fae7eb;padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:14px;white-space:pre-line}
+    #history:empty{display:none}
     @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}header{padding:12px 16px 10px}.tabs{margin:0 16px}label{margin-bottom:9px}textarea{min-height:70px}#open{right:14px;width:50px;height:50px}}
     </style>
     <button id="open" aria-label="İstek, öneri veya şikayet gönder" aria-haspopup="dialog" title="İstek, öneri veya şikayet gönder">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z"/><path d="M8 9h8M8 13h5"/></svg>
     </button>
-    <dialog aria-labelledby="title" lang="tr">
+    <dialog class="${chat ? 'chat' : ''}" aria-labelledby="title" lang="tr">
       <header><div><small id="brand"></small><h2 id="title"></h2></div><button id="close" aria-label="Kapat">×</button></header>
       <div class="tabs"><button type="button" data-tab="new" aria-pressed="true">Yeni talep</button><button type="button" data-tab="track" aria-pressed="false">Talep sorgula</button></div>
       <main>
       <div id="new">
         <form id="request" novalidate>
-          <section>
-            <fieldset class="types"><legend>Talep türü${star}</legend>
-              ${categories.map(label => `<label><input type="radio" name="type" value="${label}" required><span>${label}</span></label>`).join('')}
-            </fieldset>
-            <label>Birim${star}<select name="BirimID" required></select></label>
-            <label>Konu${star}<select name="KonuID" required></select></label>
-            <label>Açıklama${star}<textarea name="Aciklama" maxlength="4000" required></textarea></label>
-            <label>Dosya (isteğe bağlı, en fazla 5 MB)<input type="file" name="dosyaurl"></label>
-          </section>
-          <section hidden>
-            <p id="summary"></p>
-            <label>Kullanıcı tipi${star}<select name="KullaniciTipiID" required></select></label>
-            <div class="row"><label>Ad${star}<input name="TalepKisiAdi" autocomplete="given-name" required></label>
-            <label>Soyad${star}<input name="TalepKisiSoyadi" autocomplete="family-name" required></label></div>
-            <label>E-posta${star}<input type="email" name="TalepKisiEposta" autocomplete="email" required></label>
-            <label>Telefon${star}<input type="tel" name="TalepKisiTelefon" autocomplete="tel" inputmode="tel" placeholder="0 532 123 45 67" required></label>
-            <p>Kişisel verileriniz talebinizi yanıtlamak için işlenir. <a href="${kvkkUrl}" target="_blank" rel="noopener">KVKK aydınlatma metni</a></p>
-          </section>
+${sections}
           <p class="error" id="request-error" role="alert"></p>
           <footer><button type="button" id="back">Geri</button><button class="primary" id="next"></button></footer>
         </form>
@@ -221,7 +243,8 @@
     const dialog = $('dialog'), form = $('#request'), fields = form.elements;
     const lookup = $('#lookup'), ticket = lookup.elements.TalepNo, phone = fields.TalepKisiTelefon;
     const steps = [...form.querySelectorAll('section')];
-    const titles = ['Talebiniz', 'İletişim bilgileri'];
+    const titles = chat ? ['Talep türü', 'Birim ve konu', 'Açıklama', 'İletişim bilgileri']
+      : ['Talebiniz', 'İletişim bilgileri'];
     let step = 0, tab = 'new', context, invalidField;
 
     function fillOptions(lists) {
@@ -246,6 +269,7 @@
       fetch(config.options).then(r => r.ok ? r.json() : Promise.reject()).then(fillOptions)
         .catch(() => console.warn('estu-isys: data-options okunamadı, yerleşik listeler kullanılıyor.'));
     }
+    const shorten = text => text.length > 160 ? text.slice(0, 159) + '…' : text;
     const label = (name, id) => [...fields[name].options].find(o => o.value === String(id))?.text ?? '';
 
     function clearError() {
@@ -280,8 +304,19 @@
       steps.forEach((section, j) => { section.hidden = j !== i; });
       $('#back').hidden = i === 0;
       $('#next').textContent = i === steps.length - 1 ? 'Gönder' : 'Devam et';
-      $('#summary').textContent = [fields.type.value, label('BirimID', fields.BirimID.value),
-        label('KonuID', fields.KonuID.value)].join(' · ');
+      const answers = [fields.type.value,
+        label('BirimID', fields.BirimID.value) + ' · ' + label('KonuID', fields.KonuID.value),
+        [shorten(fields.Aciklama.value.trim()), fields.dosyaurl.files[0]?.name].filter(Boolean).join('\n')];
+      if (chat) {
+        // Earlier questions and answers stay on screen as the conversation so far.
+        $('#history').replaceChildren(...answers.slice(0, i).flatMap((answer, j) => [
+          Object.assign(document.createElement('p'), {className: 'bubble', textContent: questions[j]}),
+          Object.assign(document.createElement('p'), {className: 'reply', textContent: answer}),
+        ]));
+      } else {
+        $('#summary').textContent = [fields.type.value, label('BirimID', fields.BirimID.value),
+          label('KonuID', fields.KonuID.value)].join(' · ');
+      }
       clearError();
       setTitle();
       dialog.scrollTop = 0;

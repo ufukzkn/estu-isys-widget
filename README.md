@@ -18,6 +18,7 @@ Her birim kendi kodunu [kurulum sayfasından](http://127.0.0.1:8190/kurulum.html
 | `data-birim` | Hayır | Formda önceden seçili gelecek İŞYS birimi (`BirimID`). Kullanıcı değiştirebilir. |
 | `data-bottom` | Hayır | Düğmenin alttan uzaklığı, piksel. Varsayılan 24. UserWay düğmesi olan [ana sitede](https://www.eskisehir.edu.tr/) 88 gibi bir değer gerekir. |
 | `data-options` | Hayır | Birim, Konu ve Kullanıcı tipi listelerini bir JSON adresinden okur. Biçim, `widget.js` içindeki `choices` nesnesiyle aynı. Okunamazsa yerleşik listeler kullanılır. |
+| `data-gorunum` | Hayır | `sohbet` yazılırsa aynı form sohbet görünümünde açılır (aşağıya bakın). Yoksa klasik form. |
 | `data-kvkk` | Hayır | KVKK aydınlatma metni. Varsayılan [ESTÜ KVKK sayfası](https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk). |
 
 ## Akış
@@ -29,6 +30,8 @@ Panelde iki sekme var: **Yeni talep** ve **Talep sorgula**.
 3. **Sonuç:** talep numarası, Kopyala ve Durumu sorgula düğmeleri, numarayla istenildiği zaman sorgulama yapılabileceği notu.
 
 **Talep sorgula** sekmesi İŞYS'deki gibi yalnızca talep numarası ister ve durum, tür, birim, konu, tarih ile varsa yanıtı gösterir. Son gönderilen numara tarayıcıda (`localStorage`) saklanır ve sekme açıldığında hazır gelir.
+
+**Sohbet görünümü** (`data-gorunum="sohbet"`) aynı alanları, aynı doğrulamayı ve aynı gönderimi kullanır. Tek fark sunuştur: ilk adım dört kısa soruya bölünür (talep türü, birim ve konu, açıklama, iletişim bilgileri). Verilen cevaplar üstte sohbet baloncukları olarak kalır. Gerçek bir sohbet ya da bot yoktur.
 
 Hatalı alana odaklanılır ve Türkçe bir mesaj gösterilir. Telefon yazılırken `0 532 123 45 67` biçimine getirilir, gönderilirken yalnızca rakamlar (`05321234567`) iletilir. Panel kapatılıp açıldığında taslak, süren gönderim ve sonuç korunur.
 
@@ -62,11 +65,11 @@ python snapshot.py
 python serve.py
 ```
 
-Ardından [örnek sayfaları açın](http://127.0.0.1:8190/). `serve.py`, `/api/talep` adresinde İŞYS API'sinin yerini tutar: talebe rastgele bir numara verir, gelen alanları terminale yazar ve sorgulama için yalnızca tür, birim, konu ve tarihi bellekte tutar. Sunucu kapanınca kayıtlar silinir; hiçbir şey üniversiteye iletilmez.
+Ardından [örnek sayfaları açın](http://127.0.0.1:8190/). `serve.py`, `/api/talep` adresinde İŞYS API'sinin yerini tutar: talebe rastgele bir numara verir, gelen alanları terminale yazar ve sorgulama için yalnızca tür, birim, konu ve tarihi bellekte tutar. Sunucu kapanınca kayıtlar silinir; hiçbir şey üniversiteye iletilmez. Bir demo sayfası `?gorunum=sohbet` ile açılırsa sunucu widget etiketine `data-gorunum="sohbet"` ekler ve sayfanın kendi demo bağlantılarına aynı parametreyi taşır. Örnek sayfalar listesindeki Form/Sohbet seçimi bağlantıları buna göre değiştirir. Sunucu her demo sayfasına ayrıca `demo/nav.js` ekler: sol altta listeye dönüş ve Form/Sohbet geçişi. Bu düğmeler yalnızca yerel örneklerde vardır, widget'ın parçası değildir.
 
-`demo/` altında 13 Aralık 2026'da alınan beş birim sitesinin ana sayfası ve üçer duyurusu bulunur: [Bilgisayar Mühendisliği](https://ceng.eskisehir.edu.tr/), [Mühendislik Fakültesi](https://mf.eskisehir.edu.tr/), [Uluslararası İlişkiler Birimi](https://uib.eskisehir.edu.tr/), [Öğrenci İşleri Daire Başkanlığı](https://oidb.eskisehir.edu.tr/), [Yabancı Diller Yüksekokulu](https://ydyo.eskisehir.edu.tr/). İçerik ve markalar ilgili hak sahiplerine aittir. İlk `snapshot.py` çalıştırması görsel, stil ve betikleri `assets/` altına indirir. Analitik betikleri ve iframe'ler çıkarılır. `python snapshot.py --refresh oidb ydyo` seçilen birimleri güncel içerikle yeniler.
+`demo/` altında [ESTÜ ana sitesinin](https://www.eskisehir.edu.tr/) (14 Aralık 2026) ve 13 Aralık 2026'da alınan beş birim sitesinin ana sayfası ve üçer duyurusu bulunur: [Bilgisayar Mühendisliği](https://ceng.eskisehir.edu.tr/), [Mühendislik Fakültesi](https://mf.eskisehir.edu.tr/), [Uluslararası İlişkiler Birimi](https://uib.eskisehir.edu.tr/), [Öğrenci İşleri Daire Başkanlığı](https://oidb.eskisehir.edu.tr/), [Yabancı Diller Yüksekokulu](https://ydyo.eskisehir.edu.tr/). İçerik ve markalar ilgili hak sahiplerine aittir. İlk `snapshot.py` çalıştırması görsel, stil ve betikleri `assets/` altına indirir. Analitik betikleri ve iframe'ler çıkarılır. `python snapshot.py --refresh oidb ydyo` seçilen birimleri güncel içerikle yeniler.
 
-Bu beş birim sitesinde UserWay erişilebilirlik betiği bulunmuyor; yalnızca ana sitede var. Kopyalar da bu yüzden UserWay içermez.
+UserWay erişilebilirlik betiği yalnızca ana sitede var; beş birim sitesinde yok. Ana site kopyası gerçek UserWay betiğini olduğu gibi yükler ve widget `data-bottom="88"` ile UserWay düğmesinin üstünde durur. Birim kopyalarında UserWay yoktur.
 
 Örnek sayfalardaki ön seçili birimler: Bilgisayar Mühendisliği ve Mühendislik Fakültesi için Mühendislik Fakültesi (5), ÖİDB için Genel Sekreterlik / Daire Başkanlığı (17), UİB ve YDYO için Birimler / Bölümler / Koordinatörlükler / Ofisler (18). İŞYS listesinde bu birimlerin kendi adı olmadığından son üçü tahmindir ve kurumla doğrulanmalıdır. ÖİDB ve YDYO kendi KVKK sayfalarını kullanır.
 

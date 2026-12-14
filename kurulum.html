@@ -35,6 +35,7 @@
     <label>Site adı<span>Talebin hangi siteden geldiğini gösterir.</span><input name="site" required></label>
     <label>Önceden seçili birim<span>Kullanıcı formda değiştirebilir.</span><select name="birim"><option value="">Seçili gelmesin</option></select></label>
     <label class="wide">KVKK aydınlatma metni<span>Boş bırakılırsa ESTÜ'nün genel KVKK sayfası kullanılır.</span><input name="kvkk" type="url" placeholder="https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk"></label>
+    <label>Görünüm<span>Sohbet: aynı form, soru soru.</span><select name="gorunum"><option value="">Form</option><option value="sohbet">Sohbet</option></select></label>
     <label>Alttan uzaklık (piksel)<span>Ana sitede UserWay düğmesi için 88 kullanın.</span><input name="bottom" type="number" min="0" max="400" placeholder="24"></label>
     <label>API adresi<span>Talepleri alacak sunucu.</span><input name="endpoint" type="url" required></label>
     <label class="wide">Widget adresi<input name="src" type="url" required></label>
@@ -66,7 +67,7 @@
   const escape = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   function attributes() {
     const attrs = {src: fields.src.value, 'data-endpoint': fields.endpoint.value, 'data-site': fields.site.value.trim()};
-    for (const name of ['birim', 'kvkk', 'bottom']) if (fields[name].value) attrs['data-' + name] = fields[name].value;
+    for (const name of ['birim', 'kvkk', 'gorunum', 'bottom']) if (fields[name].value) attrs['data-' + name] = fields[name].value;
     return attrs;
   }
 
@@ -104,7 +105,8 @@
     update();
   };
   form.oninput = e => {
-    if (e.target !== preset) preset.value = '';
+    // The layout is a separate choice, so changing it keeps the preset.
+    if (e.target !== preset && e.target.name !== 'gorunum') preset.value = '';
     update();
   };
   document.getElementById('copy').onclick = async e => {
