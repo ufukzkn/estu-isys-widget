@@ -1,5 +1,6 @@
 (() => {
-  const config = document.currentScript.dataset;
+  const attrs = document.currentScript.dataset;
+  const positions = ['sag-alt', 'sag-orta', 'sol-alt', 'sol-orta'];
   // Lists come from İŞYS's own tables, as the API returns them: table name → [id, name, order].
   const lists = {
     TalepTipis: ['TalepTipiID', 'TalepTipiAdi'],
@@ -7,7 +8,6 @@
     Konus: ['KonuID', 'KonuAdi', 'KonuSiraNo'],
     KullaniciTipis: ['KullaniciTipiID', 'KullaniciTipiAdi'],
   };
-  const kvkkUrl = config.kvkk || 'https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk';
   const storageKey = 'estu-isys-talep';
   const missing = {
     TalepTipiID: 'Bir talep türü seçin.',
@@ -65,15 +65,40 @@
   const remember = id => { try { localStorage.setItem(storageKey, id); } catch {} };
   const recall = () => { try { return localStorage.getItem(storageKey) || ''; } catch { return ''; } };
 
-  function mount() {
-    if (document.querySelector('estu-isys')) return;
-    if (!config.endpoint) {
+  // data-widget="KOD": the settings come from the unit's row in the Widgets table.
+  async function start() {
+    if (!attrs.endpoint) {
       console.error('estu-isys: data-endpoint tanımlı değil, widget yüklenmedi.');
       return;
     }
+    if (!attrs.widget) return mount({...attrs});
+    try {
+      const response = await fetch(`${attrs.endpoint.replace(/\/$/, '')}/widget/${encodeURIComponent(attrs.widget)}`,
+        {signal: AbortSignal.timeout(20000)});
+      if (response.status === 404) {
+        console.warn('estu-isys: widget kodu bulunamadı ya da pasif, widget yüklenmedi.');
+        return;
+      }
+      if (!response.ok) throw Error();
+      const row = await response.json();
+      const saved = {site: row.SiteAdi, birim: row.BirimID, konum: row.Konum, gorunum: row.Gorunum,
+        bottom: row.AltBosluk, kvkk: row.KvkkUrl};
+      // The row sets the defaults; an attribute written on the page still wins.
+      mount({...Object.fromEntries(Object.entries(saved).filter(([, value]) => value != null)
+        .map(([key, value]) => [key, String(value)])), ...attrs});
+    } catch {
+      console.warn('estu-isys: widget ayarları okunamadı, widget yüklenmedi.');
+    }
+  }
+
+  function mount(config) {
+    if (document.querySelector('estu-isys')) return;
+    const kvkkUrl = config.kvkk || 'https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk';
+    const konum = positions.includes(config.konum) ? config.konum : 'sag-alt';
     const endpoint = config.endpoint.replace(/\/$/, '');
     const host = document.createElement('estu-isys');
     const root = host.attachShadow({mode: 'open'});
+    host.setAttribute('data-konum', konum);
     const site = config.site || location.hostname;
     const offset = Math.max(Number(config.bottom) || 24, 0);
     const star = '<span class="required" aria-hidden="true"> *</span>';
@@ -120,6 +145,10 @@
     a{color:var(--accent)}
     #open{position:fixed;z-index:2147483600;right:var(--right,max(20px,env(safe-area-inset-right)));bottom:var(--bottom,min(calc(${offset}px + env(safe-area-inset-bottom)),70dvh));width:var(--size,56px);height:var(--size,56px);display:grid;place-items:center;border-radius:50%;color:white;background:var(--accent);box-shadow:0 5px 19px #35132545;border:2px solid #fff;padding:0}
     :host([data-userway]) #open{background:var(--button);border:0;box-shadow:inset 0 0 0 4px var(--button),inset 0 0 0 6.5px #fff}
+    :host([data-konum^=sol]) #open{right:auto;left:max(20px,env(safe-area-inset-left))}
+    :host([data-konum$=orta]) #open{bottom:calc(50dvh - var(--size,56px) / 2)}
+    :host([data-konum^=sol]) dialog{margin:auto auto 18px 18px}
+    :host([data-konum$=orta]) dialog{margin-block:auto}
     dialog{font:inherit;color:inherit;position:fixed;margin:auto 18px 18px auto;border:0;padding:0;border-radius:22px;width:min(420px,calc(100vw - 36px));max-width:none;max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;box-shadow:0 18px 65px #14223940;background:white}
     dialog::backdrop{background:#12244136}
     @media (prefers-reduced-motion:no-preference){
@@ -182,7 +211,7 @@
     .bubble{width:fit-content;max-width:88%;color:#192439;background:#eaf0f7;padding:9px 13px;border-radius:14px 14px 14px 4px;font-size:14px;font-weight:400;margin-bottom:10px}
     .reply{width:fit-content;max-width:88%;margin-left:auto;color:#721029;background:#fae7eb;padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:14px;white-space:pre-line}
     #history:empty{display:none}
-    @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}header{padding:12px 16px 10px}.tabs{margin:0 16px}label{margin-bottom:9px}textarea{min-height:70px}#open{right:var(--right,14px);width:var(--size,50px);height:var(--size,50px)}}
+    @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}header{padding:12px 16px 10px}.tabs{margin:0 16px}label{margin-bottom:9px}textarea{min-height:70px}#open{right:var(--right,14px);width:var(--size,50px);height:var(--size,50px)}:host([data-konum^=sol]) #open{left:14px}:host([data-konum]) dialog{margin:auto 0 0}}
     </style>
     <button id="open" aria-label="İstek, öneri veya şikayet gönder" aria-haspopup="dialog" title="İstek, öneri veya şikayet gönder">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z"/><path d="M8 9h8M8 13h5"/></svg>
@@ -381,14 +410,18 @@ ${sections}
       return true;
     }
     // UserWay loads after the page, so look for it for a while, then follow resizes.
-    let tries = 0;
-    const search = setInterval(() => {
-      if (followUserWay() || ++tries > 40) clearInterval(search);
-    }, 500);
-    addEventListener('resize', () => followUserWay());
+    // Only the default bottom-right corner shares its place with UserWay.
+    if (konum === 'sag-alt') {
+      let tries = 0;
+      const search = setInterval(() => {
+        if (followUserWay() || ++tries > 40) clearInterval(search);
+      }, 500);
+      addEventListener('resize', () => followUserWay());
+    }
     root.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
     $('#open').onclick = () => {
-      context = {site, pageUrl: pageUrl(), pageTitle: document.title};
+      context = {site, pageUrl: pageUrl(), pageTitle: document.title,
+        ...config.widget && {WidgetKodu: config.widget}};
       dialog.showModal();
       focusCurrent();
       loadOptions();
@@ -532,6 +565,6 @@ ${sections}
     switchTab('new');
   }
 
-  if (document.body) mount();
-  else document.addEventListener('DOMContentLoaded', mount, {once: true});
+  if (document.body) start();
+  else document.addEventListener('DOMContentLoaded', start, {once: true});
 })();

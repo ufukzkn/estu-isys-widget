@@ -1,0 +1,5 @@
+.git
+output
+.playwright-cli
+__pycache__
+*.tmp

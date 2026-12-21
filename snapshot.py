@@ -17,16 +17,7 @@ sites = {
     "oidb": "Öğrenci İşleri Daire Başkanlığı",
     "ydyo": "Yabancı Diller Yüksekokulu",
 }
-# Per-site widget settings: the İŞYS unit preselected on that site and its own KVKK page.
-widget_attrs = {
-    # The main site loads UserWay, whose button sits bottom right; the widget goes above it.
-    "www": {"data-bottom": "88"},
-    "ceng": {"data-birim": "5"},
-    "mf": {"data-birim": "5"},
-    "uib": {"data-birim": "18"},
-    "oidb": {"data-birim": "17", "data-kvkk": "https://oidb.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-2"},
-    "ydyo": {"data-birim": "18", "data-kvkk": "https://ydyo.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-aydinlatma-metni"},
-}
+# Each copy embeds the widget by its code; its settings are the site's row in db/seed.json.
 parser = argparse.ArgumentParser()
 parser.add_argument("--refresh", nargs="*", choices=sites, metavar="BIRIM")
 args = parser.parse_args()
@@ -82,7 +73,7 @@ def snapshot(site):
         for tag in doc.select("style"): tag.string=css(url,tag.text)
         # The canonical link lets the widget report the original page address, not the local copy.
         doc.head.append(doc.new_tag("link",rel="canonical",href=url))
-        widget=doc.new_tag("script",src="/widget.js",attrs={**widget_attrs[site],"data-endpoint":"/api/talep","data-site":sites[site]})
+        widget=doc.new_tag("script",src="/widget.js",attrs={"data-endpoint":"/api/talep","data-widget":site})
         doc.body.append(widget)
         html = "\n".join(line.rstrip() for line in str(doc).splitlines())
         (folder/(name+".html")).write_text(html + "\n", encoding="utf8", newline="\n")

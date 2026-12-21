@@ -1,0 +1,77 @@
+{
+ "KayitDurums": [
+  {"KayitDurumID": 1, "KayitDurumAdi": "Aktif", "KayitDurumAciklama": "Kullanımda"},
+  {"KayitDurumID": 2, "KayitDurumAdi": "Pasif", "KayitDurumAciklama": "Kullanımdan kaldırıldı"}
+ ],
+ "Durums": [
+  {"DurumID": 1, "DurumAdı": "Alındı", "DurumAciklama": "Talebiniz ilgili birime iletilmeyi bekliyor."},
+  {"DurumID": 2, "DurumAdı": "İşleme alındı", "DurumAciklama": "Talebiniz ilgili birimde inceleniyor."},
+  {"DurumID": 3, "DurumAdı": "Sonuçlandı", "DurumAciklama": "Talebiniz yanıtlandı."}
+ ],
+ "TalepTipis": [
+  {"TalepTipiID": 1, "TalepTipiAdi": "Bilgi Talebi"},
+  {"TalepTipiID": 2, "TalepTipiAdi": "İstek"},
+  {"TalepTipiID": 3, "TalepTipiAdi": "Memnuniyet"},
+  {"TalepTipiID": 4, "TalepTipiAdi": "Öneri"},
+  {"TalepTipiID": 5, "TalepTipiAdi": "Şikayet"}
+ ],
+ "Birimlers": [
+  {"BirimID": 1, "BirimAdi": "Hiçbir fikrim yok"},
+  {"BirimID": 2, "BirimAdi": "Fen Fakültesi"},
+  {"BirimID": 3, "BirimAdi": "Havacılık ve Uzay Bilimleri Fakültesi"},
+  {"BirimID": 4, "BirimAdi": "Mimarlık ve Tasarım Fakültesi"},
+  {"BirimID": 5, "BirimAdi": "Mühendislik Fakültesi"},
+  {"BirimID": 6, "BirimAdi": "Spor Bilimleri Fakültesi"},
+  {"BirimID": 7, "BirimAdi": "Lisansüstü Eğitim Enstitüsü"},
+  {"BirimID": 8, "BirimAdi": "Ulaştırma Bilimleri Enstitüsü"},
+  {"BirimID": 9, "BirimAdi": "Yer ve Uzay Bilimleri Enstitüsü"},
+  {"BirimID": 10, "BirimAdi": "Porsuk Meslek Yüksekokulu"},
+  {"BirimID": 11, "BirimAdi": "Ulaştırma Meslek Yüksekokulu"},
+  {"BirimID": 12, "BirimAdi": "Açık ve Uzaktan Eğitim Uygulama ve Araştırma Merkezi"},
+  {"BirimID": 13, "BirimAdi": "Çevre Sorunları Uygulama ve Araştırma Merkezi"},
+  {"BirimID": 14, "BirimAdi": "İleri Teknolojilwe Uygulama ve Araştırma Merkezi"},
+  {"BirimID": 15, "BirimAdi": "Sivil Havacılık Uygulama ve Araştırma Merkezi"},
+  {"BirimID": 16, "BirimAdi": "Rektörlük"},
+  {"BirimID": 17, "BirimAdi": "Genel Sekreterlik( Hukuk Müşavirliği / Daire Başkanlığı / Döner Sermaye İşletme Müdürülüğü )"},
+  {"BirimID": 18, "BirimAdi": "Birimler / Bölümler / Koordinatörlükler / Ofisler"},
+  {"BirimID": 19, "BirimAdi": "Komisyon / Kurullar"},
+  {"BirimID": 20, "BirimAdi": "Bilgisayar ve Bilişim Bilimleri Fakültesi"},
+  {"BirimID": 21, "BirimAdi": "Bilişim Teknolojileri Meslek Yüksekokulu"}
+ ],
+ "Konus": [
+  {"KonuID": 2, "KonuAdi": "Akreditasyon", "KonuSiraNo": 1},
+  {"KonuID": 3, "KonuAdi": "Bakım Onarım", "KonuSiraNo": 2},
+  {"KonuID": 4, "KonuAdi": "Bilişim Sistemi", "KonuSiraNo": 3},
+  {"KonuID": 5, "KonuAdi": "Duyuru/Bilgilendirme", "KonuSiraNo": 4},
+  {"KonuID": 6, "KonuAdi": "Eğitim Faaliyetleri/Talepleri", "KonuSiraNo": 5},
+  {"KonuID": 7, "KonuAdi": "Fiziki Mekan", "KonuSiraNo": 6},
+  {"KonuID": 8, "KonuAdi": "Güvenlik", "KonuSiraNo": 7},
+  {"KonuID": 9, "KonuAdi": "İş Sağlığı ve Güvenliği", "KonuSiraNo": 8},
+  {"KonuID": 16, "KonuAdi": "Kalite Süreçleri", "KonuSiraNo": 9},
+  {"KonuID": 10, "KonuAdi": "Kişisel Bilgi-Belge Talebi", "KonuSiraNo": 10},
+  {"KonuID": 11, "KonuAdi": "Paydaş İlişkileri", "KonuSiraNo": 11},
+  {"KonuID": 12, "KonuAdi": "Personel İşlemleri", "KonuSiraNo": 12},
+  {"KonuID": 13, "KonuAdi": "Sağlık Hizmetleri/İmkanları", "KonuSiraNo": 13},
+  {"KonuID": 14, "KonuAdi": "Temizlik", "KonuSiraNo": 14},
+  {"KonuID": 15, "KonuAdi": "Ulaşım", "KonuSiraNo": 15},
+  {"KonuID": 1, "KonuAdi": "Diğer", "KonuSiraNo": 16}
+ ],
+ "KullaniciTipis": [
+  {"KullaniciTipiID": 1, "KullaniciTipiAdi": "Diğer/Misafir"},
+  {"KullaniciTipiID": 2, "KullaniciTipiAdi": "Akademik Personel"},
+  {"KullaniciTipiID": 3, "KullaniciTipiAdi": "İdari Personel"},
+  {"KullaniciTipiID": 4, "KullaniciTipiAdi": "Sözleşmeli İşçi"},
+  {"KullaniciTipiID": 5, "KullaniciTipiAdi": "Emekli Personel"},
+  {"KullaniciTipiID": 6, "KullaniciTipiAdi": "Öğrenci"},
+  {"KullaniciTipiID": 7, "KullaniciTipiAdi": "Mezun"}
+ ],
+ "Widgets": [
+  {"WidgetKodu": "www", "BirimID": null, "SiteAdi": "Eskişehir Teknik Üniversitesi", "AlanAdi": "www.eskisehir.edu.tr", "Konum": "sag-alt", "Gorunum": "form", "AltBosluk": 88, "KvkkUrl": null, "KayitDurumID": 1},
+  {"WidgetKodu": "ceng", "BirimID": 5, "SiteAdi": "Bilgisayar Mühendisliği", "AlanAdi": "ceng.eskisehir.edu.tr", "Konum": "sag-alt", "Gorunum": "form", "AltBosluk": null, "KvkkUrl": null, "KayitDurumID": 1},
+  {"WidgetKodu": "mf", "BirimID": 5, "SiteAdi": "Mühendislik Fakültesi", "AlanAdi": "mf.eskisehir.edu.tr", "Konum": "sag-alt", "Gorunum": "form", "AltBosluk": null, "KvkkUrl": null, "KayitDurumID": 1},
+  {"WidgetKodu": "uib", "BirimID": 18, "SiteAdi": "Uluslararası İlişkiler Birimi", "AlanAdi": "uib.eskisehir.edu.tr", "Konum": "sag-orta", "Gorunum": "form", "AltBosluk": null, "KvkkUrl": null, "KayitDurumID": 1},
+  {"WidgetKodu": "oidb", "BirimID": 17, "SiteAdi": "Öğrenci İşleri Daire Başkanlığı", "AlanAdi": "oidb.eskisehir.edu.tr", "Konum": "sag-alt", "Gorunum": "form", "AltBosluk": null, "KvkkUrl": "https://oidb.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-2", "KayitDurumID": 1},
+  {"WidgetKodu": "ydyo", "BirimID": 18, "SiteAdi": "Yabancı Diller Yüksekokulu", "AlanAdi": "ydyo.eskisehir.edu.tr", "Konum": "sol-orta", "Gorunum": "form", "AltBosluk": null, "KvkkUrl": "https://ydyo.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-aydinlatma-metni", "KayitDurumID": 1},
+  {"WidgetKodu": "eski-ornek", "BirimID": null, "SiteAdi": "Kapatılmış örnek site", "AlanAdi": "eski.eskisehir.edu.tr", "Konum": "sag-alt", "Gorunum": "form", "AltBosluk": null, "KvkkUrl": null, "KayitDurumID": 2}
+ ]
+}

@@ -151,7 +151,7 @@ with sync_playwright() as p:
     expect(w.locator("#result")).to_contain_text("Talep sorgula")
     page.screenshot(path=out/"mobile-result.png")
     sent = page.evaluate("window.sent")
-    expected = dict(TalepTipiID="4", BirimID="5", Aciklama="Ring seferleri hakkında",
+    expected = dict(TalepTipiID="4", BirimID="5", WidgetKodu="ceng", Aciklama="Ring seferleri hakkında",
                     TalepKisiTelefon="05321234567", dosyaurl="ornek.txt",
                     site="Bilgisayar Mühendisliği", pageUrl=canonical,
                     browser="Chrome", deviceType="Bilgisayar")
@@ -243,6 +243,34 @@ with sync_playwright() as p:
     assert not errors, errors
     print("PASS: sohbet görünümü", flush=True)
 
+    # Widgets table: the row sets the position; a passive row, an unknown code or another
+    # site's page gets no widget.
+    page.set_viewport_size(dict(width=1366, height=768))
+    for site, side in [("uib", "right"), ("ydyo", "left")]:
+        page.goto(f"{BASE}/demo/{site}/index.html", wait_until="domcontentloaded")
+        box = w.locator("#open").bounding_box()
+        assert abs(box["y"] + box["height"] / 2 - 384) < 2, box
+        assert (box["x"] > 1200) if side == "right" else (box["x"] < 100), box
+        w.locator("#open").click()
+        panel = w.locator("dialog").bounding_box()
+        assert (panel["x"] > 600) if side == "right" else (panel["x"] < 100), panel
+        page.keyboard.press("Escape")
+    expect(w.locator("[name=BirimID]")).to_have_value("18")
+    for code in ["eski-ornek", "yok-boyle"]:
+        body = f'<body><script src="/widget.js" data-endpoint="/api/talep" data-widget="{code}"></script></body>'
+        page.route(f"**/test-{code}", lambda route, _, body=body: route.fulfill(
+            content_type="text/html; charset=utf-8", body=body))
+        page.goto(f"{BASE}/test-{code}")
+        page.wait_for_load_state("networkidle")
+        assert not page.locator("estu-isys").count()
+    assert errors == [f"404 {BASE}/api/talep/widget/eski-ornek", f"404 {BASE}/api/talep/widget/yok-boyle"], errors
+    errors.clear()
+    assert page.request.get(BASE + "/api/talep/widget/ceng").ok
+    assert page.request.get(BASE + "/api/talep/widget/ceng", headers={"Origin": "https://example.org"}).status == 404
+    assert page.request.get(BASE + "/api/talep/widget/ceng",
+                            headers={"Origin": "https://ceng.eskisehir.edu.tr"}).ok
+    print("PASS: Widgets tablosu ve konum", flush=True)
+
     # Main site: the widget button matches UserWay's and stands right above it.
     page.set_viewport_size(dict(width=1366, height=768))
     page.goto(BASE + "/demo/www/index.html")
@@ -332,27 +360,30 @@ with sync_playwright() as p:
     assert not page.locator("estu-isys").count()
     print("PASS: hata, yeniden deneme, eksik yapılandırma", flush=True)
 
-    # Install code generator: presets, the unit list and the live preview.
+    # Install code generator: presets, the Widgets row, the short code and the live preview.
     page.goto(BASE + "/kurulum.html")
-    code = page.locator("#code")
-    expect(code).to_contain_text('data-birim="5"')
-    expect(code).to_contain_text('data-site="Mühendislik Fakültesi"')
+    code, sql = page.locator("#code"), page.locator("#sql")
+    expect(code).to_contain_text('data-widget="mf"')
+    expect(code).not_to_contain_text("data-birim")
+    expect(sql).to_contain_text("VALUES (N'mf', 5, N'Mühendislik Fakültesi', N'mf.eskisehir.edu.tr', "
+                                "N'sag-alt', N'form', NULL, NULL, 1);")
     expect(page.locator("[name=birim] option")).to_have_count(22)
     page.locator("#preset").select_option("oidb")
-    expect(code).to_contain_text('data-birim="17"')
-    expect(code).to_contain_text("kvkk-2")
+    expect(sql).to_contain_text("N'oidb', 17,")
+    expect(sql).to_contain_text("kvkk-2")
     w.locator("#open").click()
     expect(w.locator("[name=BirimID]")).to_have_value("17")
     expect(w.locator("a", has_text="KVKK aydınlatma metni")).to_have_attribute(
         "href", "https://oidb.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-2")
     page.keyboard.press("Escape")
     page.locator("[name=gorunum]").select_option("sohbet")
-    expect(code).to_contain_text('data-gorunum="sohbet"')
-    expect(page.locator("#preset")).to_have_value("oidb")
-    expect(w.locator("dialog")).to_have_class("chat")
-    page.locator("[name=site]").fill('Deneme "birim"')
+    page.locator("[name=konum]").select_option("sol-alt")
+    expect(sql).to_contain_text("N'sol-alt', N'sohbet'")
     expect(page.locator("#preset")).to_have_value("")
-    expect(code).to_contain_text('data-site="Deneme &quot;birim&quot;"')
+    expect(w.locator("dialog")).to_have_class("chat")
+    expect(page.locator("estu-isys")).to_have_attribute("data-konum", "sol-alt")
+    page.locator("[name=site]").fill("D'birim")
+    expect(sql).to_contain_text("N'D''birim'")
     page.screenshot(path=out/"kurulum.png", full_page=True)
     assert not errors, errors
     print("PASS: kurulum kodu", flush=True)

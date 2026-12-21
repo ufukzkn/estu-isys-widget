@@ -9,6 +9,7 @@
   h1{font-size:clamp(26px,5vw,40px);letter-spacing:-1px;margin:8px 0}
   p{color:#54617a;margin:0 0 24px}
   section{background:white;padding:18px 22px;border-radius:16px;margin-bottom:14px;box-shadow:0 3px 14px #19233d09}
+  section p{margin-bottom:12px;font-size:14px}
   h2{font-size:18px;margin:0 0 14px}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
   .wide{grid-column:1/-1}
@@ -22,61 +23,86 @@
 </style>
 <small>ESTÜ · İŞYS</small>
 <h1>Kurulum kodu</h1>
-<p>Siteyi seçin veya bilgileri girin. Oluşan kodu sitenin sayfa şablonuna, <code>&lt;/body&gt;</code> etiketinden önce ekleyin. Sağ alttaki düğme bu ayarlarla çalışan önizlemedir. <a href="/">Örnek sayfalara dön</a></p>
+<p>Bir siteye widget vermek iki adımdır: <code>Widgets</code> tablosuna sitenin kaydı eklenir, site de sayfa şablonuna <code>&lt;/body&gt;</code> etiketinden önce kısa kodu ekler. Ayarlar daha sonra yalnızca tablodan değiştirilir. Düğme, bu ayarlarla çalışan önizlemedir. <a href="/">Örnek sayfalara dön</a></p>
 
 <section>
   <h2>Ayarlar</h2>
   <form class="grid" id="settings">
     <label class="wide">Hazır ayar
       <select id="preset">
-        <option value="">Özel</option>
+        <option value="">Yeni site</option>
       </select>
     </label>
-    <label>Site adı<span>Talebin hangi siteden geldiğini gösterir.</span><input name="site" required></label>
+    <label>Widget kodu<span>Siteye verilen kısa kod. Küçük harf, rakam ve tire.</span><input name="kod" required pattern="[a-z0-9\-]+" maxlength="50"></label>
+    <label>Alan adı<span>Widget yalnızca bu sitede açılır.</span><input name="alan" required placeholder="birim.eskisehir.edu.tr"></label>
+    <label>Site adı<span>Panelin üstünde yazar.</span><input name="site" required maxlength="200"></label>
     <label>Önceden seçili birim<span>Kullanıcı formda değiştirebilir.</span><select name="birim"><option value="">Seçili gelmesin</option></select></label>
-    <label class="wide">KVKK aydınlatma metni<span>Boş bırakılırsa ESTÜ'nün genel KVKK sayfası kullanılır.</span><input name="kvkk" type="url" placeholder="https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk"></label>
-    <label>Görünüm<span>Sohbet: aynı form, soru soru.</span><select name="gorunum"><option value="">Form</option><option value="sohbet">Sohbet</option></select></label>
-    <label>Alttan uzaklık (piksel)<span>Sayfada UserWay varsa widget kendiliğinden onun üstüne yerleşir.</span><input name="bottom" type="number" min="0" max="400" placeholder="24"></label>
+    <label>Düğmenin yeri<select name="konum"><option value="sag-alt">Sağ alt</option><option value="sag-orta">Sağ orta</option><option value="sol-alt">Sol alt</option><option value="sol-orta">Sol orta</option></select></label>
+    <label>Görünüm<span>Sohbet: aynı form, soru soru.</span><select name="gorunum"><option value="form">Form</option><option value="sohbet">Sohbet</option></select></label>
+    <label class="wide">KVKK aydınlatma metni<span>Boş bırakılırsa ESTÜ'nün genel KVKK sayfası kullanılır.</span><input name="kvkk" type="url" maxlength="500" placeholder="https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk"></label>
+    <label>Alttan uzaklık (piksel)<span>Alt köşelerde geçerli. UserWay varsa widget kendiliğinden onun üstüne yerleşir.</span><input name="bottom" type="number" min="0" max="400" placeholder="24"></label>
     <label>API adresi<span>Talepleri alacak sunucu.</span><input name="endpoint" type="url" required></label>
     <label class="wide">Widget adresi<input name="src" type="url" required></label>
   </form>
 </section>
 
 <section>
-  <h2>Kod</h2>
+  <h2>1. Veritabanı kaydı</h2>
+  <p>Bilgi İşlem bu satırı İŞYS veritabanında çalıştırır.</p>
+  <pre id="sql"></pre>
+  <button type="button" data-copy="sql">Kopyala</button>
+</section>
+
+<section>
+  <h2>2. Sayfaya eklenecek kod</h2>
+  <p>Kayıt pasife alınırsa (<code>KayitDurumID = 2</code>) widget bu sitede görünmez.</p>
   <pre id="code"></pre>
-  <button type="button" id="copy">Kopyala</button>
+  <button type="button" data-copy="code">Kopyala</button>
 </section>
 
 <script>
+  // The demo sites, as they are in db/seed.json.
   const presets = {
-    ceng: {site: 'Bilgisayar Mühendisliği', birim: '5'},
-    mf: {site: 'Mühendislik Fakültesi', birim: '5'},
-    uib: {site: 'Uluslararası İlişkiler Birimi', birim: '18'},
-    oidb: {site: 'Öğrenci İşleri Daire Başkanlığı', birim: '17', kvkk: 'https://oidb.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-2'},
-    ydyo: {site: 'Yabancı Diller Yüksekokulu', birim: '18', kvkk: 'https://ydyo.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-aydinlatma-metni'},
-    www: {site: 'Eskişehir Teknik Üniversitesi', bottom: '88'},
+    www: {site: 'Eskişehir Teknik Üniversitesi', alan: 'www.eskisehir.edu.tr', bottom: '88'},
+    ceng: {site: 'Bilgisayar Mühendisliği', alan: 'ceng.eskisehir.edu.tr', birim: '5'},
+    mf: {site: 'Mühendislik Fakültesi', alan: 'mf.eskisehir.edu.tr', birim: '5'},
+    uib: {site: 'Uluslararası İlişkiler Birimi', alan: 'uib.eskisehir.edu.tr', birim: '18', konum: 'sag-orta'},
+    oidb: {site: 'Öğrenci İşleri Daire Başkanlığı', alan: 'oidb.eskisehir.edu.tr', birim: '17', kvkk: 'https://oidb.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-2'},
+    ydyo: {site: 'Yabancı Diller Yüksekokulu', alan: 'ydyo.eskisehir.edu.tr', birim: '18', konum: 'sol-orta', kvkk: 'https://ydyo.eskisehir.edu.tr/tr/Icerik/Detay/kvkk-aydinlatma-metni'},
   };
+  const defaults = {konum: 'sag-alt', gorunum: 'form'};
   const form = document.getElementById('settings'), fields = form.elements;
-  const preset = document.getElementById('preset'), code = document.getElementById('code');
-  const names = ['site', 'birim', 'kvkk', 'bottom'];
+  const preset = document.getElementById('preset');
+  const names = ['kod', 'alan', 'site', 'birim', 'konum', 'gorunum', 'kvkk', 'bottom'];
   for (const [key, value] of Object.entries(presets)) preset.add(new Option(value.site, key));
   fields.src.value = location.origin + '/widget.js';
   fields.endpoint.value = location.origin + '/api/talep';
 
   const escape = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  function attributes() {
-    const attrs = {src: fields.src.value, 'data-endpoint': fields.endpoint.value, 'data-site': fields.site.value.trim()};
-    for (const name of ['birim', 'kvkk', 'gorunum', 'bottom']) if (fields[name].value) attrs['data-' + name] = fields[name].value;
-    return attrs;
+  const literal = value => value ? "N'" + value.replace(/'/g, "''") + "'" : 'NULL';
+  const number = value => value === '' ? 'NULL' : String(Number(value));
+  const tag = attrs => '<script defer ' + Object.entries(attrs)
+    .map(([key, value]) => `${key}="${escape(value)}"`).join('\n        ') + '></' + 'script>';
+
+  function render() {
+    const v = name => fields[name].value.trim();
+    document.getElementById('sql').textContent =
+      'INSERT INTO Widgets (WidgetKodu, BirimID, SiteAdi, AlanAdi, Konum, Gorunum, AltBosluk, KvkkUrl, KayitDurumID)\n' +
+      `VALUES (${[literal(v('kod')), number(v('birim')), literal(v('site')), literal(v('alan')),
+        literal(v('konum')), literal(v('gorunum')), number(v('bottom')), literal(v('kvkk')), 1].join(', ')});`;
+    document.getElementById('code').textContent = tag({src: v('src'), 'data-endpoint': v('endpoint'), 'data-widget': v('kod')});
+    document.querySelectorAll('[data-copy]').forEach(button => { button.textContent = 'Kopyala'; });
   }
 
+  // The row does not exist yet, so the preview passes the same settings as attributes.
   let script, timer;
   function preview() {
     document.querySelector('estu-isys')?.remove();
     script?.remove();
     script = document.createElement('script');
-    for (const [key, value] of Object.entries(attributes())) script.setAttribute(key, value);
+    const attrs = {src: fields.src.value, 'data-endpoint': fields.endpoint.value, 'data-site': fields.site.value.trim()};
+    for (const name of ['birim', 'konum', 'gorunum', 'kvkk', 'bottom']) if (fields[name].value) attrs['data-' + name] = fields[name].value;
+    for (const [key, value] of Object.entries(attrs)) script.setAttribute(key, value);
     document.body.append(script);
   }
   // The unit list comes from the same API as the widget's, so the two never disagree.
@@ -86,15 +112,10 @@
       Birimlers.sort((a, b) => a.BirimAdi.localeCompare(b.BirimAdi, 'tr'))
         .forEach(row => fields.birim.add(new Option(row.BirimAdi, row.BirimID)));
     } catch {
-      console.warn('Birim listesi okunamadı; birim numarası kodda elle yazılabilir.');
+      console.warn('Birim listesi okunamadı; birim numarası kayda elle yazılabilir.');
     }
     fields.birim.value = presets[preset.value]?.birim ?? '';
     render();
-  }
-  function render() {
-    code.textContent = '<script defer ' + Object.entries(attributes())
-      .map(([key, value]) => `${key}="${escape(value)}"`).join('\n        ') + '></' + 'script>';
-    document.getElementById('copy').textContent = 'Kopyala';
   }
   function update() {
     render();
@@ -103,19 +124,20 @@
   }
 
   preset.onchange = () => {
-    const values = presets[preset.value] ?? {};
+    const values = {...defaults, kod: preset.value, ...presets[preset.value]};
     for (const name of names) fields[name].value = values[name] ?? '';
     update();
   };
   form.oninput = e => {
-    // The layout is a separate choice, so changing it keeps the preset.
-    if (e.target !== preset && e.target.name !== 'gorunum') preset.value = '';
+    if (e.target !== preset) preset.value = '';
     update();
   };
-  document.getElementById('copy').onclick = async e => {
-    await navigator.clipboard.writeText(code.textContent);
-    e.target.textContent = 'Kopyalandı';
-  };
+  document.querySelectorAll('[data-copy]').forEach(button => {
+    button.onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
+      button.textContent = 'Kopyalandı';
+    };
+  });
   preset.value = 'mf';
   preset.onchange();
   fillUnits();
