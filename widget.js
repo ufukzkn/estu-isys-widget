@@ -1,46 +1,16 @@
 (() => {
   const config = document.currentScript.dataset;
-  const choices = {
-    BirimID: {
-      12: 'Açık ve Uzaktan Eğitim Uygulama ve Araştırma Merkezi',
-      20: 'Bilgisayar ve Bilişim Bilimleri Fakültesi',
-      21: 'Bilişim Teknolojileri Meslek Yüksekokulu',
-      18: 'Birimler / Bölümler / Koordinatörlükler / Ofisler',
-      13: 'Çevre Sorunları Uygulama ve Araştırma Merkezi',
-      2: 'Fen Fakültesi',
-      17: 'Genel Sekreterlik( Hukuk Müşavirliği / Daire Başkanlığı / Döner Sermaye İşletme Müdürülüğü )',
-      3: 'Havacılık ve Uzay Bilimleri Fakültesi',
-      1: 'Hiçbir fikrim yok',
-      14: 'İleri Teknolojilwe Uygulama ve Araştırma Merkezi',
-      19: 'Komisyon / Kurullar',
-      7: 'Lisansüstü Eğitim Enstitüsü',
-      4: 'Mimarlık ve Tasarım Fakültesi',
-      5: 'Mühendislik Fakültesi',
-      10: 'Porsuk Meslek Yüksekokulu',
-      16: 'Rektörlük',
-      15: 'Sivil Havacılık Uygulama ve Araştırma Merkezi',
-      6: 'Spor Bilimleri Fakültesi',
-      8: 'Ulaştırma Bilimleri Enstitüsü',
-      11: 'Ulaştırma Meslek Yüksekokulu',
-      9: 'Yer ve Uzay Bilimleri Enstitüsü',
-    },
-    KonuID: {
-      2: 'Akreditasyon', 3: 'Bakım Onarım', 4: 'Bilişim Sistemi', 1: 'Diğer',
-      5: 'Duyuru/Bilgilendirme', 6: 'Eğitim Faaliyetleri/Talepleri', 7: 'Fiziki Mekan',
-      8: 'Güvenlik', 9: 'İş Sağlığı ve Güvenliği', 16: 'Kalite Süreçleri',
-      10: 'Kişisel Bilgi-Belge Talebi', 11: 'Paydaş İlişkileri', 12: 'Personel İşlemleri',
-      13: 'Sağlık Hizmetleri/İmkanları', 14: 'Temizlik', 15: 'Ulaşım',
-    },
-    KullaniciTipiID: {
-      1: 'Diğer/Misafir', 2: 'Akademik Personel', 3: 'İdari Personel', 4: 'Sözleşmeli İşçi',
-      5: 'Emekli Personel', 6: 'Öğrenci', 7: 'Mezun',
-    },
+  // Lists come from İŞYS's own tables, as the API returns them: table name → [id, name, order].
+  const lists = {
+    TalepTipis: ['TalepTipiID', 'TalepTipiAdi'],
+    Birimlers: ['BirimID', 'BirimAdi'],
+    Konus: ['KonuID', 'KonuAdi', 'KonuSiraNo'],
+    KullaniciTipis: ['KullaniciTipiID', 'KullaniciTipiAdi'],
   };
-  const categories = ['Bilgi Talebi', 'İstek', 'Memnuniyet', 'Öneri', 'Şikayet'];
   const kvkkUrl = config.kvkk || 'https://www.eskisehir.edu.tr/tr/Icerik/Detay/kvkk';
   const storageKey = 'estu-isys-talep';
   const missing = {
-    type: 'Bir talep türü seçin.',
+    TalepTipiID: 'Bir talep türü seçin.',
     BirimID: 'Talebi ileteceğiniz birimi seçin.',
     KonuID: 'Bir konu seçin.',
     Aciklama: 'Talebinizi açıklayın.',
@@ -109,16 +79,16 @@
     const star = '<span class="required" aria-hidden="true"> *</span>';
     // data-gorunum="sohbet": the same fields, asked one at a time as a short conversation.
     const chat = config.gorunum === 'sohbet';
-    const types = categories.map(label =>
-      `<label><input type="radio" name="type" value="${label}" required><span>${label}</span></label>`).join('');
+    const loading = '<option value="">Yükleniyor…</option>';
+    const types = '<p class="loading">Yükleniyor…</p>';
     const routing = `
-            <label>Birim${star}<select name="BirimID" required></select></label>
-            <label>Konu${star}<select name="KonuID" required></select></label>`;
+            <label>Birim${star}<select name="BirimID" required>${loading}</select></label>
+            <label>Konu${star}<select name="KonuID" required>${loading}</select></label>`;
     const message = `
             <label>Açıklama${star}<textarea name="Aciklama" maxlength="4000" required></textarea></label>
             <label>Dosya (isteğe bağlı, en fazla 5 MB)<input type="file" name="dosyaurl"></label>`;
     const contact = `
-            <label>Kullanıcı tipi${star}<select name="KullaniciTipiID" required></select></label>
+            <label>Kullanıcı tipi${star}<select name="KullaniciTipiID" required>${loading}</select></label>
             <div class="row"><label>Ad${star}<input name="TalepKisiAdi" autocomplete="given-name" required></label>
             <label>Soyad${star}<input name="TalepKisiSoyadi" autocomplete="family-name" required></label></div>
             <label>E-posta${star}<input type="email" name="TalepKisiEposta" autocomplete="email" required></label>
@@ -198,6 +168,8 @@
     dt{color:#516076;font-size:13px}
     dd{margin:0;overflow-wrap:anywhere}
     #status-durum{font-weight:700;color:var(--accent)}
+    #status-durum-aciklama{grid-column:2;margin-top:-6px;color:#516076;font-size:13px}
+    .loading{margin:4px 0 8px}
     details{margin-top:10px;padding:0 14px;border:1px solid #e3e7ee;border-radius:12px;font-size:14px}
     summary{cursor:pointer;padding:11px 0;font-weight:600;color:var(--accent)}
     details p{color:#192439;white-space:pre-line;font-size:14px}
@@ -240,12 +212,15 @@ ${sections}
         </form>
         <p class="error" id="lookup-error" role="alert"></p>
         <dl id="status" hidden aria-live="polite">
-          <dt>Durum</dt><dd id="status-durum"></dd>
-          <dt>Talep türü</dt><dd id="status-type"></dd>
+          <dt>Durum</dt><dd id="status-durum"></dd><dd id="status-durum-aciklama"></dd>
+          <dt>Talep türü</dt><dd id="status-tur"></dd>
           <dt>Birim</dt><dd id="status-birim"></dd>
           <dt>Konu</dt><dd id="status-konu"></dd>
           <dt>Tarih</dt><dd id="status-tarih"></dd>
-          <dt id="status-yanit-label">Yanıt</dt><dd id="status-yanit"></dd>
+          <dt>İşleme alındı</dt><dd id="status-islem"></dd>
+          <dt>Sonuçlandı</dt><dd id="status-sonuc"></dd>
+          <dt>Yanıt</dt><dd id="status-yanit"></dd>
+          <dt>Yanıt eki</dt><dd><a id="status-cevap-dosya" target="_blank" rel="noopener">Dosyayı aç</a></dd>
         </dl>
         <details id="detail" hidden>
           <summary>Talep içeriğini göster</summary>
@@ -265,14 +240,26 @@ ${sections}
       : ['Talebiniz', 'İletişim bilgileri'];
     let step = 0, tab = 'new', context, invalidField;
 
-    function fillOptions(lists) {
-      for (const [name, list] of Object.entries(lists)) {
-        const select = fields[name];
-        if (!select || !list) continue;
-        const value = select.value;
-        select.replaceChildren(new Option('Seçin', ''), ...Object.entries(list)
-          .sort((a, b) => a[1].localeCompare(b[1], 'tr'))
-          .map(([id, label]) => new Option(label, id)));
+    let options;
+    function fillOptions(data) {
+      for (const [table, [id, name, order]] of Object.entries(lists)) {
+        const rows = [...data[table]].sort((a, b) =>
+          order ? a[order] - b[order] : String(a[name]).localeCompare(b[name], 'tr'));
+        if (id === 'TalepTipiID') {
+          // One fieldset per layout holds the request types as buttons.
+          const set = form.querySelector('.types');
+          set.querySelectorAll('label,.loading').forEach(element => element.remove());
+          set.append(...rows.map(row => {
+            const choice = document.createElement('label');
+            choice.append(Object.assign(document.createElement('input'),
+              {type: 'radio', name: id, value: row[id], required: true}),
+            Object.assign(document.createElement('span'), {textContent: row[name]}));
+            return choice;
+          }));
+          continue;
+        }
+        const select = fields[id], value = select.value;
+        select.replaceChildren(new Option('Seçin', ''), ...rows.map(row => new Option(row[name], row[id])));
         select.value = value;
       }
       // The site's own unit starts selected, also after a reset, but can be changed.
@@ -282,13 +269,33 @@ ${sections}
         if (!fields.BirimID.value) fields.BirimID.value = own.value;
       }
     }
-    fillOptions(choices);
-    if (config.options) {
-      fetch(config.options).then(r => r.ok ? r.json() : Promise.reject()).then(fillOptions)
-        .catch(() => console.warn('estu-isys: data-options okunamadı, yerleşik listeler kullanılıyor.'));
+    // Loaded on first open, so pages where nobody opens the widget make no request.
+    function loadOptions() {
+      options ??= fetch(config.options || endpoint + '/secenekler', {signal: AbortSignal.timeout(20000)})
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(fillOptions)
+        .then(() => {
+          // The chat layout's first question has nothing to focus until the types arrive.
+          if (dialog.open && !root.activeElement) focusCurrent();
+          return true;
+        }, () => {
+          options = null;
+          $('#request-error').textContent = 'Form seçenekleri yüklenemedi. Biraz sonra tekrar deneyin.';
+          return false;
+        });
+      return options;
     }
+    // Only web links from the API become links.
+    const safeUrl = value => {
+      if (!value) return '';
+      try {
+        const url = new URL(value, new URL(endpoint, location.href));
+        return /^https?:$/.test(url.protocol) ? url.href : '';
+      } catch { return ''; }
+    };
     const shorten = text => text.length > 160 ? text.slice(0, 159) + '…' : text;
     const label = (name, id) => [...fields[name].options].find(o => o.value === String(id))?.text ?? '';
+    const typeName = () => form.querySelector('[name=TalepTipiID]:checked')?.nextElementSibling.textContent ?? '';
 
     function clearError() {
       root.querySelectorAll('.error').forEach(p => { p.textContent = ''; });
@@ -311,7 +318,7 @@ ${sections}
       if ($('#next').disabled) return;
       const section = steps[step];
       (invalidField || section.querySelector('input:checked') ||
-        section.querySelector('input,select,textarea')).focus();
+        section.querySelector('input,select,textarea'))?.focus();
     }
     function setTitle() {
       $('#title').textContent = tab === 'track' ? 'Talep sorgula'
@@ -322,7 +329,7 @@ ${sections}
       steps.forEach((section, j) => { section.hidden = j !== i; });
       $('#back').hidden = i === 0;
       $('#next').textContent = i === steps.length - 1 ? 'Gönder' : 'Devam et';
-      const answers = [fields.type.value,
+      const answers = [typeName(),
         label('BirimID', fields.BirimID.value) + ' · ' + label('KonuID', fields.KonuID.value),
         [shorten(fields.Aciklama.value.trim()), fields.dosyaurl.files[0]?.name].filter(Boolean).join('\n')];
       if (chat) {
@@ -332,7 +339,7 @@ ${sections}
           Object.assign(document.createElement('p'), {className: 'reply', textContent: answer}),
         ]));
       } else {
-        $('#summary').textContent = [fields.type.value, label('BirimID', fields.BirimID.value),
+        $('#summary').textContent = [typeName(), label('BirimID', fields.BirimID.value),
           label('KonuID', fields.KonuID.value)].join(' · ');
       }
       clearError();
@@ -384,6 +391,7 @@ ${sections}
       context = {site, pageUrl: pageUrl(), pageTitle: document.title};
       dialog.showModal();
       focusCurrent();
+      loadOptions();
     };
     $('#close').onclick = () => dialog.close();
     $('#back').onclick = () => show(step - 1);
@@ -433,6 +441,7 @@ ${sections}
     form.onsubmit = async e => {
       e.preventDefault();
       if ($('#next').disabled) return;
+      if (!await loadOptions()) return;
       const invalid = [...steps[step].querySelectorAll('input,select,textarea')]
         .find(control => !control.validity.valid);
       if (invalid) return showError(invalid, $('#request-error'));
@@ -450,7 +459,7 @@ ${sections}
       clearError();
       try {
         const response = await fetch(endpoint, {method: 'POST', body: data, signal: AbortSignal.timeout(20000)});
-        const id = response.ok && (await response.json()).id;
+        const id = response.ok && (await response.json()).TalepNo;
         if (!id) throw Error();
         remember(id);
         form.hidden = true;
@@ -487,21 +496,31 @@ ${sections}
         }
         if (!response.ok) throw Error();
         const talep = await response.json();
-        $('#status-durum').textContent = talep.durum;
-        $('#status-type').textContent = talep.type;
-        $('#status-birim').textContent = label('BirimID', talep.BirimID);
-        $('#status-konu').textContent = label('KonuID', talep.KonuID);
-        $('#status-tarih').textContent = new Date(talep.tarih).toLocaleString('tr-TR',
-          {dateStyle: 'long', timeStyle: 'short'});
-        $('#status-yanit').textContent = talep.yanit || '';
-        $('#status-yanit').hidden = $('#status-yanit-label').hidden = !talep.yanit;
+        const date = value => value ? new Date(value).toLocaleString('tr-TR',
+          {dateStyle: 'long', timeStyle: 'short'}) : '';
+        // The API returns names already joined from İŞYS's tables; empty rows stay hidden.
+        for (const [id, value] of Object.entries({
+          durum: talep.DurumAdi, 'durum-aciklama': talep.DurumAciklama, tur: talep.TalepTipiAdi,
+          birim: talep.BirimAdi, konu: talep.KonuAdi, tarih: date(talep.TalepTarihi),
+          islem: date(talep.TalepIslemeAlinmaTarihi), sonuc: date(talep.TalepSonlanmaTarihi),
+          yanit: talep.CevapAciklama,
+        })) {
+          const dd = $('#status-' + id);
+          dd.textContent = value || '';
+          dd.hidden = !value;
+          if (dd.previousElementSibling.tagName === 'DT') dd.previousElementSibling.hidden = !value;
+        }
+        const answerFile = $('#status-cevap-dosya'), answerUrl = safeUrl(talep.cevapdosyaurl);
+        answerFile.href = answerUrl;
+        answerFile.parentElement.hidden = answerFile.parentElement.previousElementSibling.hidden = !answerUrl;
         $('#status').hidden = false;
         // Only the request itself; contact details are never shown to whoever holds the number.
-        $('#status-aciklama').textContent = talep.aciklama || '';
-        $('#status-dosya').textContent = talep.dosya ? 'Ek: ' + talep.dosya : '';
-        $('#status-dosya').hidden = !talep.dosya;
+        const file = talep.dosyaurl?.split(/[\\/]/).pop();
+        $('#status-aciklama').textContent = talep.Aciklama || '';
+        $('#status-dosya').textContent = file ? 'Ek: ' + file : '';
+        $('#status-dosya').hidden = !file;
         $('#detail').open = false;
-        $('#detail').hidden = !talep.aciklama;
+        $('#detail').hidden = !talep.Aciklama;
       } catch {
         $('#lookup-error').textContent = 'Sorgulama yapılamadı. Biraz sonra tekrar deneyin.';
       } finally {

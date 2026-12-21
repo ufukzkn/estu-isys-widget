@@ -77,14 +77,17 @@
     script?.remove();
     script = document.createElement('script');
     for (const [key, value] of Object.entries(attributes())) script.setAttribute(key, value);
-    script.onload = fillUnits;
     document.body.append(script);
   }
-  // The unit list comes from the widget itself, so the two never disagree.
-  function fillUnits() {
-    if (fields.birim.options.length > 1) return;
-    const units = document.querySelector('estu-isys')?.shadowRoot.querySelector('[name=BirimID]');
-    for (const option of units?.options ?? []) if (option.value) fields.birim.add(new Option(option.text, option.value));
+  // The unit list comes from the same API as the widget's, so the two never disagree.
+  async function fillUnits() {
+    try {
+      const {Birimlers} = await (await fetch(fields.endpoint.value.replace(/\/$/, '') + '/secenekler')).json();
+      Birimlers.sort((a, b) => a.BirimAdi.localeCompare(b.BirimAdi, 'tr'))
+        .forEach(row => fields.birim.add(new Option(row.BirimAdi, row.BirimID)));
+    } catch {
+      console.warn('Birim listesi okunamadı; birim numarası kodda elle yazılabilir.');
+    }
     fields.birim.value = presets[preset.value]?.birim ?? '';
     render();
   }
@@ -115,5 +118,6 @@
   };
   preset.value = 'mf';
   preset.onchange();
+  fillUnits();
 </script>
 </html>

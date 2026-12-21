@@ -80,7 +80,7 @@ with sync_playwright() as p:
     page.evaluate("""() => {
         const send = window.fetch;
         window.fetch = (url, options) => {
-            window.sent = Object.fromEntries([...options.body].map(([k, v]) => [k, v.name ?? v]));
+            if (options?.body) window.sent = Object.fromEntries([...options.body].map(([k, v]) => [k, v.name ?? v]));
             return send(url, options);
         };
     }""")
@@ -151,7 +151,7 @@ with sync_playwright() as p:
     expect(w.locator("#result")).to_contain_text("Talep sorgula")
     page.screenshot(path=out/"mobile-result.png")
     sent = page.evaluate("window.sent")
-    expected = dict(type="Öneri", BirimID="5", Aciklama="Ring seferleri hakkında",
+    expected = dict(TalepTipiID="4", BirimID="5", Aciklama="Ring seferleri hakkında",
                     TalepKisiTelefon="05321234567", dosyaurl="ornek.txt",
                     site="Bilgisayar Mühendisliği", pageUrl=canonical,
                     browser="Chrome", deviceType="Bilgisayar")
@@ -174,7 +174,10 @@ with sync_playwright() as p:
     expect(w.locator("[name=TalepNo]")).to_have_value(number)
     w.locator("#query").click()
     expect(w.locator("#status-durum")).to_have_text("Alındı")
-    expect(w.locator("#status-type")).to_have_text("Öneri")
+    expect(w.locator("#status-tur")).to_have_text("Öneri")
+    expect(w.locator("#status-durum-aciklama")).to_contain_text("bekliyor")
+    expect(w.locator("#status-islem")).to_be_hidden()
+    expect(w.locator("#status-cevap-dosya")).to_be_hidden()
     expect(w.locator("#status-birim")).to_have_text("Mühendislik Fakültesi")
     expect(w.locator("#status-konu")).to_have_text("Ulaşım")
     detail = w.locator("#detail")
@@ -232,7 +235,7 @@ with sync_playwright() as p:
     next_step()
     expect(w.locator("output")).to_have_text(re.compile(r"^[0-9A-F]{8}$"))
     w.locator("#check").click()
-    expect(w.locator("#status-type")).to_have_text("Şikayet")
+    expect(w.locator("#status-tur")).to_have_text("Şikayet")
     w.get_by_role("button", name="Yeni talep").click()
     expect(w.locator("#history")).to_be_empty()
     expect(w.locator("#title")).to_have_text("Talep türü")
@@ -264,12 +267,22 @@ with sync_playwright() as p:
     page.set_viewport_size(dict(width=1366, height=768))
     pending = []
     page.route("**/test-submit", lambda route: pending.append(route))
+    # The lists fail once, then come from the local API.
+    lists = []
+    page.route("**/test-submit/secenekler", lambda route: route.fulfill(status=503, json={})
+               if not lists.append(route) and len(lists) == 1
+               else route.fulfill(response=route.fetch(url=BASE + "/api/talep/secenekler")))
     page.route("**/test-embed", lambda route: route.fulfill(
         content_type="text/html; charset=utf-8",
         body='<title>Deneme</title><body><script defer src="/widget.js" '
              'data-site="Deneme" data-endpoint="/test-submit"></script></body>'))
     page.goto(BASE + "/test-embed")
     w.locator("#open").click()
+    expect(w.locator("#request-error")).to_contain_text("seçenekleri yüklenemedi")
+    expect(w.locator("[name=KonuID] option")).to_have_text(["Yükleniyor…"])
+    next_step()
+    expect(w.locator("#request-error")).to_have_text("Bir talep türü seçin.")
+    expect(w.locator("[name=KonuID] option").last).to_have_text("Diğer")
     fill_request("Yeniden deneme")
     next_step()
     fill_contact()
@@ -288,20 +301,26 @@ with sync_playwright() as p:
     with page.expect_request("**/test-submit") as request:
         next_step()
     assert b"http://127.0.0.1:8190/test-embed" in request.value.post_data_buffer
-    pending.pop(0).fulfill(status=200, json={"id": "TEST-42"})
+    pending.pop(0).fulfill(status=200, json={"TalepNo": "TEST-42"})
     expect(w.locator("output")).to_have_text("TEST-42")
     expect(w.locator("#done")).to_be_focused()
     page.route("**/test-submit/TEST-42", lambda route: route.fulfill(json={
-        "id": "TEST-42", "durum": "Yanıtlandı", "type": "Öneri", "BirimID": "5", "KonuID": "15",
-        "tarih": "2026-12-13T10:00:00Z", "yanit": "Ring saatleri güncellendi.",
-        "aciklama": "Yeniden deneme", "dosya": None}))
+        "TalepNo": "TEST-42", "DurumAdi": "Sonuçlandı", "DurumAciklama": None,
+        "TalepTipiAdi": "Öneri", "BirimAdi": "Mühendislik Fakültesi", "KonuAdi": "Ulaşım",
+        "TalepTarihi": "2026-12-13T10:00:00Z", "TalepIslemeAlinmaTarihi": "2026-12-14T09:00:00Z",
+        "TalepSonlanmaTarihi": "2026-12-15T16:30:00Z", "CevapAciklama": "Ring saatleri güncellendi.",
+        "cevapdosyaurl": "/dosyalar/ring.pdf", "Aciklama": "Yeniden deneme", "dosyaurl": None}))
     w.locator("#check").click()
     expect(w.locator("#status-yanit")).to_have_text("Ring saatleri güncellendi.")
+    expect(w.locator("#status-sonuc")).to_contain_text("15 Aralık 2026")
+    expect(w.locator("#status-durum-aciklama")).to_be_hidden()
+    expect(w.locator("#status-cevap-dosya")).to_have_attribute("href", BASE + "/dosyalar/ring.pdf")
     w.locator("#detail summary").click()
     expect(w.locator("#status-aciklama")).to_have_text("Yeniden deneme")
     expect(w.locator("#status-dosya")).to_be_hidden()
     expect(w.locator("[name=TalepNo]")).to_have_value("TEST-42")
-    assert errors == ["503 http://127.0.0.1:8190/test-submit"], errors
+    assert errors == ["503 http://127.0.0.1:8190/test-submit/secenekler",
+                      "503 http://127.0.0.1:8190/test-submit"], errors
     errors.clear()
 
     # A page without data-endpoint gets no widget.
