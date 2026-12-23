@@ -1,8 +1,8 @@
 -- İŞYS veritabanının widget için gereken kısmı ve widget tabloları (MSSQL).
 --
 -- 1. kısım İŞYS'nin var olan tablolarıdır. Bilgi İşlem'in paylaştığı diyagramdan yeniden
---    yazıldı: tablo ve sütun adları diyagramla aynıdır, sütun tipleri ve uzunlukları tahmindir.
---    Gerçek şema geldiğinde bu kısım onunla değiştirilir.
+--    yazıldı: tablo ve sütun adları diyagramla aynıdır, sütun tipleri ve uzunlukları
+--    deneme ortamı için seçildi. Gerçek sistemde bu tablolar zaten vardır, bu kısım çalıştırılmaz.
 -- 2. kısım widget için eklenen yeni tablolardır. İŞYS'nin var olan tablolarına dokunmaz.
 --
 -- Her tablo yalnızca yoksa oluşturulur, betik tekrar çalıştırılabilir.

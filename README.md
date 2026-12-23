@@ -142,7 +142,7 @@ Ardından [örnek sayfaları açın](http://127.0.0.1:8190/). Gönderilen talepl
 
 Şemayı Docker olmadan kendi SQL Server'ınıza kurmak için `python store.py > isys.sql` tüm şemayı ve örnek verileri tek bir betik olarak yazar; SSMS'te açıp çalıştırmak yeterlidir.
 
-[`db/schema.sql`](db/schema.sql)'in ilk kısmı İŞYS'nin var olan tablolarıdır. Bilgi İşlem'in paylaştığı diyagramdan yazıldı: tablo ve sütun adları diyagramla aynıdır (`Durums.DurumAdı` dahil), tipler ve uzunluklar tahmindir. Gerçek boş şema geldiğinde bu kısım onunla değiştirilir. İkinci kısım widget için eklenen `Widgets` ve `TalepKaynaklari` tablolarıdır.
+[`db/schema.sql`](db/schema.sql)'in ilk kısmı İŞYS'nin var olan tablolarıdır. Bilgi İşlem'in paylaştığı diyagramdan yazıldı: tablo ve sütun adları diyagramla aynıdır (`Durums.DurumAdı` dahil), diyagramda yer almayan tipler ve uzunluklar deneme ortamı için seçildi. Gerçek sistemde bu tablolar zaten vardır, bu kısım orada çalıştırılmaz. İkinci kısım widget için eklenen `Widgets` ve `TalepKaynaklari` tablolarıdır.
 
 ### Docker olmadan, bellekte
 
