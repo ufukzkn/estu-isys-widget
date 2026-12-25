@@ -142,6 +142,7 @@
     button{cursor:pointer;border:0;background:transparent;border-radius:12px;font-weight:600;padding:11px 15px}
     button:hover{filter:brightness(.92)}
     :focus-visible{outline:3px solid #2973c3;outline-offset:2px}
+    #title:focus{outline:none}
     a{color:var(--accent)}
     #open{position:fixed;z-index:2147483600;right:var(--right,max(20px,env(safe-area-inset-right)));bottom:var(--bottom,min(calc(${offset}px + env(safe-area-inset-bottom)),70dvh));width:var(--size,56px);height:var(--size,56px);display:grid;place-items:center;border-radius:50%;color:white;background:var(--accent);box-shadow:0 5px 19px #35132545;border:2px solid #fff;padding:0}
     :host([data-userway]) #open{background:var(--button);border:0;box-shadow:inset 0 0 0 4px var(--button),inset 0 0 0 6.5px #fff}
@@ -158,9 +159,9 @@
       dialog[open]{opacity:1;transform:none}
       @starting-style{dialog[open]{opacity:0;transform:translateY(8px)}}
     }
-    header,footer,.row{display:flex;gap:10px;align-items:center}
+    .head,footer,.row{display:flex;gap:10px;align-items:center}
     .row{align-items:flex-start}
-    header{justify-content:space-between;padding:18px 22px 12px}
+    .head{justify-content:space-between;padding:18px 22px 12px}
     h2{margin:3px 0 0;font-size:21px;line-height:1.2;letter-spacing:-.5px}
     small{color:var(--accent);font-size:12px;font-weight:700}
     #close{font-size:24px;line-height:1;padding:8px 12px;background:#f2f4f7}
@@ -203,7 +204,7 @@
     summary{cursor:pointer;padding:11px 0;font-weight:600;color:var(--accent)}
     details p{color:#192439;white-space:pre-line;font-size:14px}
     #status-dosya{color:#516076;font-size:13px}
-    .chat header{background:var(--accent);color:white}
+    .chat .head{background:var(--accent);color:white}
     .chat small{color:#fce5ea}
     .chat #close{background:#ffffff26;color:white}
     .chat #close:focus-visible{outline-color:white}
@@ -211,13 +212,13 @@
     .bubble{width:fit-content;max-width:88%;color:#192439;background:#eaf0f7;padding:9px 13px;border-radius:14px 14px 14px 4px;font-size:14px;font-weight:400;margin-bottom:10px}
     .reply{width:fit-content;max-width:88%;margin-left:auto;color:#721029;background:#fae7eb;padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:14px;white-space:pre-line}
     #history:empty{display:none}
-    @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}header{padding:12px 16px 10px}.tabs{margin:0 16px}label{margin-bottom:9px}textarea{min-height:70px}#open{right:var(--right,14px);width:var(--size,50px);height:var(--size,50px)}:host([data-konum^=sol]) #open{left:14px}:host([data-konum]) dialog{margin:auto 0 0}}
+    @media(max-width:480px){dialog{width:100%;margin:auto 0 0;max-height:96dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}main{padding:12px 16px}.head{padding:12px 16px 10px}.tabs{margin:0 16px}label{margin-bottom:9px}textarea{min-height:70px}#open{right:var(--right,14px);width:var(--size,50px);height:var(--size,50px)}:host([data-konum^=sol]) #open{left:14px}:host([data-konum]) dialog{margin:auto 0 0}}
     </style>
     <button id="open" aria-label="İstek, öneri veya şikayet gönder" aria-haspopup="dialog" title="İstek, öneri veya şikayet gönder">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z"/><path d="M8 9h8M8 13h5"/></svg>
     </button>
     <dialog class="${chat ? 'chat' : ''}" aria-labelledby="title" lang="tr">
-      <header><div><small id="brand"></small><h2 id="title"></h2></div><button id="close" aria-label="Kapat">×</button></header>
+      <div class="head"><div><small id="brand"></small><h2 id="title" tabindex="-1"></h2></div><button id="close" aria-label="Kapat">×</button></div>
       <div class="tabs"><button type="button" data-tab="new" aria-pressed="true">Yeni talep</button><button type="button" data-tab="track" aria-pressed="false">Talep sorgula</button></div>
       <main>
       <div id="new">
@@ -304,8 +305,8 @@ ${sections}
         .then(r => r.ok ? r.json() : Promise.reject())
         .then(fillOptions)
         .then(() => {
-          // The chat layout's first question has nothing to focus until the types arrive.
-          if (dialog.open && !root.activeElement) focusCurrent();
+          // The first question could not take the focus before its choices arrived.
+          if (dialog.open && root.activeElement === $('#title')) focusCurrent();
           return true;
         }, () => {
           options = null;
@@ -343,6 +344,7 @@ ${sections}
     }
     function focusCurrent() {
       if (tab === 'track') return ticket.focus();
+      if (form.querySelector('.types .loading') && step === 0 && !form.hidden) return $('#title').focus();
       if (!$('#result').hidden) return $('#done').focus();
       if ($('#next').disabled) return;
       const section = steps[step];
@@ -492,8 +494,10 @@ ${sections}
       clearError();
       try {
         const response = await fetch(endpoint, {method: 'POST', body: data, signal: AbortSignal.timeout(20000)});
-        const id = response.ok && (await response.json()).TalepNo;
-        if (!id) throw Error();
+        const answer = await response.json().catch(() => ({}));
+        const id = response.ok && answer.TalepNo;
+        // The API may say what to correct (Mesaj), such as a file type it does not accept.
+        if (!id) throw Error('', {cause: answer.Mesaj});
         remember(id);
         form.hidden = true;
         form.reset();
@@ -503,8 +507,9 @@ ${sections}
         $('#copy').textContent = 'Kopyala';
         setTitle();
         if (dialog.open && tab === 'new') $('#done').focus();
-      } catch {
-        $('#request-error').textContent = 'Talep gönderilemedi. Bilgileriniz formda duruyor, tekrar deneyebilirsiniz.';
+      } catch (error) {
+        $('#request-error').textContent = error.cause ||
+          'Talep gönderilemedi. Bilgileriniz formda duruyor, tekrar deneyebilirsiniz.';
       } finally {
         $('#next').disabled = $('#back').disabled = false;
         $('#next').textContent = 'Gönder';

@@ -3,3 +3,5 @@ assets/
 output/
 .playwright-cli/
 __pycache__/
+api/bin/
+api/obj/

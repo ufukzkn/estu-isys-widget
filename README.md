@@ -82,7 +82,7 @@ Alan adları İŞYS veritabanının tablolarıyla aynıdır (`Taleps`, `TalepTip
 
 Konular `KonuSiraNo`'ya, diğerleri ada göre sıralanır. Widget'ta sabit liste yoktur. Liste okunamazsa form ilerlemez, hata gösterilir ve **Devam et** ile yeniden denenir.
 
-**2. Gönderim:** `POST data-endpoint`, `multipart/form-data`. Yanıt `{"TalepNo": "..."}`. Gönderilen alanlar `Taleps` sütunlarıdır: `TalepTipiID`, `BirimID`, `KonuID`, `Aciklama`, `dosyaurl` (dosyanın kendisi), `KullaniciTipiID`, `TalepKisiAdi`, `TalepKisiSoyadi`, `TalepKisiEposta`, `TalepKisiTelefon`. `TalepNo`, `TalepTarihi`, `DurumID` ve `KayitDurumID` sunucuda verilir.
+**2. Gönderim:** `POST data-endpoint`, `multipart/form-data`. Yanıt `{"TalepNo": "..."}`. Talep kabul edilmezse sunucu `{"Mesaj": "..."}` dönebilir; widget bu metni formda gösterir. Gönderilen alanlar `Taleps` sütunlarıdır: `TalepTipiID`, `BirimID`, `KonuID`, `Aciklama`, `dosyaurl` (dosyanın kendisi), `KullaniciTipiID`, `TalepKisiAdi`, `TalepKisiSoyadi`, `TalepKisiEposta`, `TalepKisiTelefon`. `TalepNo`, `TalepTarihi`, `DurumID` ve `KayitDurumID` sunucuda verilir.
 
 Bunlara ek olarak `Taleps`'te karşılığı olmayan şu alanlar gönderilir. Yerel sunucu bunları `TalepKaynaklari` tablosuna yazar:
 
@@ -108,14 +108,27 @@ Tarihler ISO 8601'dir. Boş alanlar gösterilmez. `cevapdosyaurl` yalnızca http
 
 ## Gerçek sisteme geçiş
 
-`widget.js` olduğu gibi kullanılır. `serve.py` ve `store.py` ise yalnızca yerel deneme içindir; üretimde API'yi İŞYS'nin kendi altyapısında (ASP.NET) yazmak gerekir. Yapılacaklar:
+`widget.js` olduğu gibi kullanılır. `serve.py` ve `store.py` ise yalnızca yerel deneme içindir. Üretimdeki API için [`api/`](api/Program.cs) altında ASP.NET Core ile yazılmış, çalışan bir prototip vardır (aşağıda). Yapılacaklar:
 
 1. **Tablolar:** [`db/schema.sql`](db/schema.sql)'in ikinci kısmı (`Widgets`, `TalepKaynaklari`) İŞYS veritabanında çalıştırılır. Birinci kısım zaten var olan tablolardır, çalıştırılmaz. `KayitDurums` numaraları (1 aktif, 2 pasif) gerçek değerlerle karşılaştırılır.
-2. **API:** yukarıdaki dört uç nokta yazılır. Her biri tek bir SQL sorgusudur; [`store.py`](store.py)'deki `SqlStore` sınıfı aynı sorguları örnek olarak içerir.
+2. **API:** [`api/Program.cs`](api/Program.cs) İŞYS'nin altyapısına alınır ya da aynı dört uç nokta oradaki yapıyla yazılır. Prototip `sa` yerine yalnızca gereken tablolara yetkili bir veritabanı kullanıcısıyla çalıştırılmalıdır.
 3. **Talep numarası:** İŞYS `TalepNo`'yu nasıl üretiyorsa öyle üretilir. Sıralı bir sayıysa, sorgulamada açıklamanın gösterilmesi yeniden düşünülmelidir (başkasının numarası tahmin edilebilir).
 4. **Dosya eki:** dosya İŞYS'nin dosyaları sakladığı yere kaydedilir ve `dosyaurl`'ye o adres yazılır. Tür ve boyut sunucuda da denetlenir (widget 5 MB ile sınırlar).
-5. **Güvenlik:** API, ESTÜ alan adlarından gelen isteklere CORS izni verir; gönderime hız sınırı ya da captcha eklenir; e-posta, telefon ve alan uzunlukları sunucuda da doğrulanır.
+5. **Güvenlik:** prototip CORS iznini `Widgets` tablosundaki alan adlarına verir, hızı sınırlar, alanları ve dosyaları sunucuda da doğrular. Captcha ve virüs taraması yoktur. API bir ters vekilin (reverse proxy) arkasındaysa hız sınırının gerçek adresi görmesi için `ForwardedHeaders` ayarlanmalıdır.
 6. **Siteler:** her birim için kurulum sayfasından `INSERT` satırı ve kısa kod alınır, kod sitenin şablonuna eklenir. `widget.js` ve API adresleri ESTÜ'nün kendi sunucularındaki adreslerle değiştirilir.
+
+### API prototipi (ASP.NET Core)
+
+`docker compose up --build` prototipi de açar: `http://127.0.0.1:8191/api/talep`. Docker olmadan, .NET 10 SDK ile `api/` klasöründe `dotnet run`. Demo sayfalarını prototiple denemek için `serve.py` `ISYS_API_URL=http://127.0.0.1:8191` ile başlatılır; API isteklerini oraya iletir.
+
+| Ortam değişkeni | Anlamı |
+| --- | --- |
+| `ISYS_DB_HOST`, `ISYS_DB_PORT`, `ISYS_DB_NAME`, `ISYS_DB_USER`, `ISYS_DB_PASSWORD` | Veritabanı bağlantısı. Parola zorunludur. |
+| `ISYS_UPLOADS` | Dosya eklerinin klasörü. Web kökünün dışında olmalıdır; verilmezse geçici klasör kullanılır. |
+| `ISYS_LIMIT_POST`, `ISYS_LIMIT_QUERY` | Bir adresten dakikada en fazla gönderim (10) ve sorgu (30). |
+| `ASPNETCORE_ENVIRONMENT` | `Development` localhost sayfalarını ve yerel sertifikayı kabul eder. Üretimde verilmez. |
+
+Kabul edilen dosya türleri (`pdf, png, jpg, jpeg, docx, txt`) örnektir, `FileCheck` içinde değiştirilir.
 
 ## Tasarım kararı
 
@@ -133,10 +146,11 @@ Vanilla JavaScript, Shadow DOM ve yerleşik `<dialog>`. Sitenin stilleri widget'
 docker compose up --build
 ```
 
-İki konteyner açılır:
+Üç konteyner açılır:
 
 * `db`: SQL Server 2022 (Developer). Veriler `isys-db` adlı Docker biriminde kalır, konteyner silinse de kaybolmaz.
 * `web`: `serve.py`. İlk açılışta `ISYS` veritabanını oluşturur, [`db/schema.sql`](db/schema.sql)'i çalıştırır ve tablolar boşsa [`db/seed.json`](db/seed.json)'daki örnek verileri ekler.
+* `api`: aynı veritabanını kullanan ASP.NET Core prototipi.
 
 Ardından [örnek sayfaları açın](http://127.0.0.1:8190/). Gönderilen talepler `Taleps` ve `TalepKaynaklari` tablolarına yazılır. Tablolara SQL Server Management Studio ya da Azure Data Studio ile `127.0.0.1,1433` adresinden, `sa` kullanıcısı ve `compose.yaml`'daki yerel deneme parolasıyla bağlanılabilir. Parola bir `.env` dosyasında `MSSQL_SA_PASSWORD=` ile değiştirilebilir. `docker compose down` kapatır; `docker compose down -v` veritabanını da siler.
 
@@ -179,3 +193,5 @@ python check.py
 ```
 
 Tüm örnek sayfalarda açma, Escape ile kapatma, odağın düğmeye dönmesi ve yatay taşma; mobilde zorunlu alanlar, e-posta, telefon ve dosya boyutu doğrulaması, geri gitme, taslağın korunması, yerel API'ye gönderim ve gönderilen alanlar; ön seçili birim; talep sorgulama (bulunan, bulunamayan, yanıtlı); widget kayıtları (konum, pasif kayıt, bilinmeyen kod, başka alan adı); seçim listelerinin okunamaması ve yeniden denenmesi; başarısız gönderimden sonra yeniden deneme; kurulum sayfasındaki hazır ayarlar, `INSERT` satırı, kod ve önizleme sınanır. Ekran görüntüleri `output/playwright/` altına yazılır.
+
+API prototipinin sözleşme ve güvenlik denetimleri: `python api/check.py`. Gereken iki kopyanın ayarları dosyanın başında yazar.

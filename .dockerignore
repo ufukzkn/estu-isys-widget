@@ -3,3 +3,5 @@ output
 .playwright-cli
 __pycache__
 *.tmp
+api
+rapor

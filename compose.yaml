@@ -30,5 +30,19 @@ services:
     ports:
       - "127.0.0.1:8190:8190"
 
+  # The ASP.NET Core prototype on the same database; `web` creates the tables on its first start.
+  api:
+    build: api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development   # accepts localhost pages and the self-signed certificate
+      ISYS_DB_HOST: db
+      ISYS_DB_PASSWORD: ${MSSQL_SA_PASSWORD:-Isys_Yerel_2026}
+      ISYS_DB_NAME: ISYS
+    ports:
+      - "127.0.0.1:8191:8191"
+
 volumes:
   isys-db:

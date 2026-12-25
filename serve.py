@@ -7,13 +7,17 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import json
 import os
 import re
+import urllib.error
+import urllib.request
 
 from store import Invalid, open_store
 
 API = "/api/talep"
 MAX_BODY = 6 * 1024 * 1024
 PAGES = ["index.html", "kurulum.html", "widget.js"]
-store = open_store()
+# With ISYS_API_URL (e.g. http://127.0.0.1:8191) the requests go to the real API in api/ instead.
+API_URL = os.environ.get("ISYS_API_URL")
+store = None if API_URL else open_store()
 
 
 class Demo(SimpleHTTPRequestHandler):
@@ -25,8 +29,20 @@ class Demo(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def forward(self, body=None):
+        names = ["Content-Type", "Origin", "Referer"]
+        headers = {name: self.headers[name] for name in names if self.headers[name]}
+        request = urllib.request.Request(API_URL + self.path, body, headers)
+        try:
+            answer = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=20)
+        except urllib.error.HTTPError as error:
+            answer = error
+        self.send_json(answer.status, json.loads(answer.read() or b"{}"))
+
     def do_GET(self):
         path = urlsplit(self.path).path
+        if API_URL and path.startswith(API + "/"):
+            return self.forward()
         if path == API + "/secenekler":
             return self.send_json(200, store.lists())
         if path.startswith(API + "/widget/"):
@@ -87,6 +103,8 @@ class Demo(SimpleHTTPRequestHandler):
         if length > MAX_BODY:
             return self.send_error(413)
         body = self.rfile.read(length)
+        if API_URL:
+            return self.forward(body)
         head = f"Content-Type: {self.headers.get('Content-Type', '')}\r\n\r\n".encode()
         form = BytesParser(policy=HTTP).parsebytes(head + body)
         if not form.is_multipart():
@@ -116,5 +134,5 @@ class DemoServer(ThreadingHTTPServer):
 
 # In a container the server must listen on every interface; locally only on this computer.
 HOST = os.environ.get("ISYS_HOST", "127.0.0.1")
-print(f"http://127.0.0.1:8190  (veri: {store.name})", flush=True)
+print(f"http://127.0.0.1:8190  (veri: {API_URL or store.name})", flush=True)
 DemoServer((HOST, 8190), Demo).serve_forever()
